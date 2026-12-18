@@ -116,6 +116,16 @@ h2 { margin: 0; font: 400 clamp(34px, 9vw, 56px)/1 var(--display); text-transfor
 }
 @keyframes shake { 0% { transform: translate(-50%, 0); } 50% { transform: translate(calc(-50% + 1px), 1px); } }
 @media (prefers-reduced-motion: reduce) { #whisper { animation: none; } }
+#counter {
+  position: absolute; left: 50%; top: 58px; transform: translateX(-50%); z-index: 3; pointer-events: none;
+  color: #fff; font: 400 clamp(22px, 5vw, 30px)/1 var(--display); letter-spacing: 0.06em; text-transform: uppercase;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.7); white-space: nowrap; animation: jitter 0.1s infinite steps(2);
+}
+@keyframes jitter {
+  0% { transform: translate(-50%, 0); } 33% { transform: translate(calc(-50% + 2px), -1px); } 66% { transform: translate(calc(-50% - 1px), 1px); }
+}
+@media (prefers-reduced-motion: reduce) { #counter { animation: none; } }
+#timer.noexit { color: #e3231c; letter-spacing: 0.14em; }
 @media (max-height: 520px) {
   .screen { padding-block: 12px; }
   .panel { gap: 10px; }
@@ -134,7 +144,7 @@ h2 { margin: 0; font: 400 clamp(34px, 9vw, 56px)/1 var(--display); text-transfor
   <div id="stickBase" hidden><div id="stickKnob"></div></div>
 
   <div id="hud" hidden>
-    <div id="timer">3:00</div>
+    <div id="timer">5:00</div>
     <div id="keypad" hidden>
       <span class="key" data-k="KeyW" style="grid-column:2;grid-row:1">W</span>
       <span class="key" data-k="KeyA" style="grid-column:1;grid-row:2">A</span><span class="key" data-k="KeyS" style="grid-column:2;grid-row:2">S</span><span class="key" data-k="KeyD" style="grid-column:3;grid-row:2">D</span>
@@ -144,12 +154,13 @@ h2 { margin: 0; font: 400 clamp(34px, 9vw, 56px)/1 var(--display); text-transfor
   </div>
 
   <div id="whisper" data-i="whisper" hidden></div>
+  <div id="counter" hidden></div>
 
   <div id="menu" class="screen">
     <div class="panel">
       <p class="eyebrow" data-i="eyebrow">Поле 600 × 600 м · 20 обезьян · 1 таггер</p>
       <h1>WHENKNIFEISTHROWED</h1>
-      <p class="lede" data-i="lede">Ты синяя обезьяна на огромном поле. Белый таггер с красными надписями превращает каждого, до кого дотронется, в такого же таггера. Продержись три минуты. Высокая трава по краям карты — стена, через неё не пройти.</p>
+      <p class="lede" data-i="lede">Ты синяя обезьяна на огромном поле. Белый таггер с красными надписями превращает каждого, до кого дотронется, в такого же таггера. Продержись пять минут. Высокая трава по краям карты — стена, через неё не пройти.</p>
       <dl class="ctrl" id="ctrlTouch">
         <dt data-i="tTouch">Телефон</dt><dd data-i="dTouch">Левый палец двигает обезьяну, правый поворачивает голову. Кнопка справа внизу — прыжок.</dd>
       </dl>
@@ -190,14 +201,14 @@ h2 { margin: 0; font: 400 clamp(34px, 9vw, 56px)/1 var(--display); text-transfor
   const T = {};
   T.ru = {
     eyebrow: 'Поле 600 × 600 м · 20 обезьян · 1 таггер',
-    lede: 'Ты синяя обезьяна на огромном поле. Белый таггер с красными надписями превращает каждого, до кого дотронется, в такого же таггера. Продержись три минуты. Высокая трава по краям карты — стена, через неё не пройти.',
+    lede: 'Ты синяя обезьяна на огромном поле. Белый таггер с красными надписями превращает каждого, до кого дотронется, в такого же таггера. Продержись пять минут. Высокая трава по краям карты — стена, через неё не пройти.',
     tTouch: 'Телефон', dTouch: 'Левый палец двигает обезьяну, правый поворачивает голову. Кнопка справа внизу — прыжок.',
     tKeys: 'Клавиши', dKeys: 'W A S D — идти, стрелки — повернуть голову, пробел — прыжок. С места прыгаешь вверх, на ходу прыгаешь с рывком. В воздухе двигаться нельзя.',
     tMouse: 'Мышь', dMouse: 'Клик по полю захватывает курсор (Esc отпускает). Если не захватился, смотри перетаскиванием.',
     play: 'Играть', again: 'Играть снова', keyJump: 'Пробел: прыжок', jump: 'Прыжок',
     whisper: 'Не двигайся. Не шуми. Оно рядом.',
     endAllEy: 'Конец раунда', endAllT: 'Всё поле белое', endAllA: 'Ты заразил {n} и закончил за {t}.', endAllB: 'Таггеры добрались до всех за {t}.',
-    winEy: 'Победа', winT: 'Ты выжил', winX: 'Три минуты прошли, а ты всё ещё синий. Синих на поле: {n}.',
+    winEy: 'Победа', winT: 'Ты выжил', winX: 'Пять минут прошли, а ты всё ещё синий. Синих на поле: {n}.',
     loseEy: 'Время вышло', loseT: 'Не успел', loseX: 'Ты заразил {n}. Синих осталось: {n2}.',
     noDevT: 'Недоступно на вашем устройстве', noDevX: 'WHENKNIFEISTHROWED работает на телефоне, планшете и компьютере с клавиатурой.',
     noLoadT: 'Игра не загрузилась', noLoadX: 'Не получилось загрузить 3D-движок. Проверь соединение и открой страницу ещё раз.',
@@ -205,14 +216,14 @@ h2 { margin: 0; font: 400 clamp(34px, 9vw, 56px)/1 var(--display); text-transfor
   };
   T.en = {
     eyebrow: 'Field 600 × 600 m · 20 monkeys · 1 tagger',
-    lede: 'You are a blue monkey in a huge field. The white tagger with red scribbles turns everyone it touches into another tagger. Survive three minutes. The tall grass along the edges is a wall you cannot pass.',
+    lede: 'You are a blue monkey in a huge field. The white tagger with red scribbles turns everyone it touches into another tagger. Survive five minutes. The tall grass along the edges is a wall you cannot pass.',
     tTouch: 'Phone', dTouch: 'Left thumb moves, right thumb turns your head. The button at the bottom right jumps.',
     tKeys: 'Keys', dKeys: 'W A S D to move, arrow keys to turn your head, Space to jump. Standing still you jump straight up, while moving you jump with a dash. You cannot move in the air.',
     tMouse: 'Mouse', dMouse: 'Click the field to capture the cursor (Esc releases it). If it does not capture, drag to look around.',
     play: 'Play', again: 'Play again', keyJump: 'Space: jump', jump: 'Jump',
     whisper: 'Don’t move. Don’t make a sound. It is near.',
     endAllEy: 'Round over', endAllT: 'The whole field is white', endAllA: 'You tagged {n} and finished in {t}.', endAllB: 'The taggers got everyone in {t}.',
-    winEy: 'Victory', winT: 'You survived', winX: 'Three minutes passed and you are still blue. Blue monkeys left: {n}.',
+    winEy: 'Victory', winT: 'You survived', winX: 'Five minutes passed and you are still blue. Blue monkeys left: {n}.',
     loseEy: 'Time is up', loseT: 'Too slow', loseX: 'You tagged {n}. Blue monkeys left: {n2}.',
     noDevT: 'Not available on your device', noDevX: 'WHENKNIFEISTHROWED runs on phones, tablets and computers with a keyboard.',
     noLoadT: 'The game failed to load', noLoadX: 'The 3D engine could not be loaded. Check your connection and reload the page.',
@@ -220,14 +231,14 @@ h2 { margin: 0; font: 400 clamp(34px, 9vw, 56px)/1 var(--display); text-transfor
   };
   T.uk = {
     eyebrow: 'Поле 600 × 600 м · 20 мавп · 1 таггер',
-    lede: 'Ти синя мавпа на величезному полі. Білий таггер із червоними написами перетворює кожного, кого торкнеться, на такого ж таггера. Протримайся три хвилини. Висока трава по краях карти — стіна, крізь неї не пройти.',
+    lede: 'Ти синя мавпа на величезному полі. Білий таггер із червоними написами перетворює кожного, кого торкнеться, на такого ж таггера. Протримайся п’ять хвилин. Висока трава по краях карти — стіна, крізь неї не пройти.',
     tTouch: 'Телефон', dTouch: 'Лівий палець рухає мавпу, правий повертає голову. Кнопка праворуч унизу — стрибок.',
     tKeys: 'Клавіші', dKeys: 'W A S D — іти, стрілки — повернути голову, пробіл — стрибок. З місця стрибаєш угору, на ходу стрибаєш із ривком. У повітрі рухатися не можна.',
     tMouse: 'Миша', dMouse: 'Клік по полю захоплює курсор (Esc відпускає). Якщо не захопився, дивись перетягуванням.',
     play: 'Грати', again: 'Грати знову', keyJump: 'Пробіл: стрибок', jump: 'Стрибок',
     whisper: 'Не рухайся. Не шуми. Воно поруч.',
     endAllEy: 'Кінець раунду', endAllT: 'Усе поле біле', endAllA: 'Ти заразив {n} і закінчив за {t}.', endAllB: 'Таггери дісталися до всіх за {t}.',
-    winEy: 'Перемога', winT: 'Ти вижив', winX: 'Три хвилини минули, а ти все ще синій. Синіх на полі: {n}.',
+    winEy: 'Перемога', winT: 'Ти вижив', winX: 'П’ять хвилин минуло, а ти все ще синій. Синіх на полі: {n}.',
     loseEy: 'Час вийшов', loseT: 'Не встиг', loseX: 'Ти заразив {n}. Синіх лишилося: {n2}.',
     noDevT: 'Недоступно на вашому пристрої', noDevX: 'WHENKNIFEISTHROWED працює на телефоні, планшеті та комп’ютері з клавіатурою.',
     noLoadT: 'Гра не завантажилась', noLoadX: 'Не вдалося завантажити 3D-рушій. Перевір з’єднання й відкрий сторінку ще раз.',
@@ -235,14 +246,14 @@ h2 { margin: 0; font: 400 clamp(34px, 9vw, 56px)/1 var(--display); text-transfor
   };
   T.es = {
     eyebrow: 'Campo de 600 × 600 m · 20 monos · 1 tagger',
-    lede: 'Eres un mono azul en un campo enorme. El tagger blanco con garabatos rojos convierte en tagger a todo el que toca. Aguanta tres minutos. La hierba alta de los bordes del mapa es un muro que no se puede cruzar.',
+    lede: 'Eres un mono azul en un campo enorme. El tagger blanco con garabatos rojos convierte en tagger a todo el que toca. Aguanta cinco minutos. La hierba alta de los bordes del mapa es un muro que no se puede cruzar.',
     tTouch: 'Móvil', dTouch: 'El pulgar izquierdo mueve al mono y el derecho gira la cabeza. El botón de abajo a la derecha salta.',
     tKeys: 'Teclas', dKeys: 'W A S D para moverte, flechas para girar la cabeza, espacio para saltar. Quieto saltas hacia arriba y en movimiento saltas con impulso. En el aire no puedes moverte.',
     tMouse: 'Ratón', dMouse: 'Haz clic en el campo para capturar el cursor (Esc lo suelta). Si no se captura, arrastra para mirar.',
     play: 'Jugar', again: 'Jugar otra vez', keyJump: 'Espacio: saltar', jump: 'Saltar',
     whisper: 'No te muevas. No hagas ruido. Está cerca.',
     endAllEy: 'Fin de la ronda', endAllT: 'Todo el campo es blanco', endAllA: 'Contagiaste a {n} y terminaste en {t}.', endAllB: 'Los taggers llegaron a todos en {t}.',
-    winEy: 'Victoria', winT: 'Sobreviviste', winX: 'Pasaron tres minutos y sigues siendo azul. Monos azules en el campo: {n}.',
+    winEy: 'Victoria', winT: 'Sobreviviste', winX: 'Pasaron cinco minutos y sigues siendo azul. Monos azules en el campo: {n}.',
     loseEy: 'Se acabó el tiempo', loseT: 'No llegaste', loseX: 'Contagiaste a {n}. Monos azules restantes: {n2}.',
     noDevT: 'No disponible en tu dispositivo', noDevX: 'WHENKNIFEISTHROWED funciona en móviles, tabletas y ordenadores con teclado.',
     noLoadT: 'El juego no se cargó', noLoadX: 'No se pudo cargar el motor 3D. Revisa tu conexión y abre la página de nuevo.',
@@ -250,14 +261,14 @@ h2 { margin: 0; font: 400 clamp(34px, 9vw, 56px)/1 var(--display); text-transfor
   };
   T.de = {
     eyebrow: 'Feld 600 × 600 m · 20 Affen · 1 Tagger',
-    lede: 'Du bist ein blauer Affe auf einem riesigen Feld. Der weiße Tagger mit roten Kritzeleien macht jeden, den er berührt, zu einem weiteren Tagger. Überlebe drei Minuten. Das hohe Gras am Kartenrand ist eine Wand, durch die man nicht kommt.',
+    lede: 'Du bist ein blauer Affe auf einem riesigen Feld. Der weiße Tagger mit roten Kritzeleien macht jeden, den er berührt, zu einem weiteren Tagger. Überlebe fünf Minuten. Das hohe Gras am Kartenrand ist eine Wand, durch die man nicht kommt.',
     tTouch: 'Handy', dTouch: 'Der linke Daumen bewegt den Affen, der rechte dreht den Kopf. Die Taste unten rechts ist der Sprung.',
     tKeys: 'Tasten', dKeys: 'W A S D zum Gehen, Pfeiltasten zum Drehen des Kopfes, Leertaste zum Springen. Im Stand springst du hoch, in Bewegung springst du mit Dash. In der Luft kannst du dich nicht bewegen.',
     tMouse: 'Maus', dMouse: 'Klick aufs Feld fängt den Mauszeiger ein (Esc gibt ihn frei). Falls das nicht klappt, schaust du per Ziehen.',
     play: 'Spielen', again: 'Nochmal spielen', keyJump: 'Leertaste: Sprung', jump: 'Sprung',
     whisper: 'Beweg dich nicht. Mach keinen Lärm. Es ist ganz nah.',
     endAllEy: 'Rundenende', endAllT: 'Das ganze Feld ist weiß', endAllA: 'Du hast {n} angesteckt und warst nach {t} fertig.', endAllB: 'Die Tagger haben alle in {t} erwischt.',
-    winEy: 'Sieg', winT: 'Du hast überlebt', winX: 'Drei Minuten sind um und du bist noch blau. Blaue Affen auf dem Feld: {n}.',
+    winEy: 'Sieg', winT: 'Du hast überlebt', winX: 'Fünf Minuten sind um und du bist noch blau. Blaue Affen auf dem Feld: {n}.',
     loseEy: 'Zeit abgelaufen', loseT: 'Zu langsam', loseX: 'Du hast {n} angesteckt. Blaue Affen übrig: {n2}.',
     noDevT: 'Auf deinem Gerät nicht verfügbar', noDevX: 'WHENKNIFEISTHROWED läuft auf Handys, Tablets und Computern mit Tastatur.',
     noLoadT: 'Das Spiel konnte nicht geladen werden', noLoadX: 'Die 3D-Engine konnte nicht geladen werden. Prüfe deine Verbindung und lade die Seite neu.',
@@ -265,14 +276,14 @@ h2 { margin: 0; font: 400 clamp(34px, 9vw, 56px)/1 var(--display); text-transfor
   };
   T.fr = {
     eyebrow: 'Terrain 600 × 600 m · 20 singes · 1 tagger',
-    lede: 'Tu es un singe bleu dans un immense champ. Le tagger blanc aux gribouillis rouges transforme en tagger tous ceux qu’il touche. Tiens trois minutes. Les hautes herbes au bord de la carte forment un mur infranchissable.',
+    lede: 'Tu es un singe bleu dans un immense champ. Le tagger blanc aux gribouillis rouges transforme en tagger tous ceux qu’il touche. Tiens cinq minutes. Les hautes herbes au bord de la carte forment un mur infranchissable.',
     tTouch: 'Téléphone', dTouch: 'Le pouce gauche déplace le singe, le droit tourne la tête. Le bouton en bas à droite fait sauter.',
     tKeys: 'Touches', dKeys: 'W A S D pour avancer, flèches pour tourner la tête, espace pour sauter. À l’arrêt tu sautes en hauteur, en marchant tu sautes avec une impulsion. Impossible de bouger en l’air.',
     tMouse: 'Souris', dMouse: 'Clique sur le terrain pour capturer le curseur (Échap le libère). S’il n’est pas capturé, regarde en faisant glisser.',
     play: 'Jouer', again: 'Rejouer', keyJump: 'Espace : saut', jump: 'Saut',
     whisper: 'Ne bouge pas. Ne fais pas de bruit. Il est tout près.',
     endAllEy: 'Fin de la manche', endAllT: 'Tout le terrain est blanc', endAllA: 'Tu en as contaminé {n} et tu as fini en {t}.', endAllB: 'Les taggers les ont tous eus en {t}.',
-    winEy: 'Victoire', winT: 'Tu as survécu', winX: 'Trois minutes ont passé et tu es toujours bleu. Singes bleus restants : {n}.',
+    winEy: 'Victoire', winT: 'Tu as survécu', winX: 'Cinq minutes ont passé et tu es toujours bleu. Singes bleus restants : {n}.',
     loseEy: 'Temps écoulé', loseT: 'Trop lent', loseX: 'Tu en as contaminé {n}. Singes bleus restants : {n2}.',
     noDevT: 'Indisponible sur votre appareil', noDevX: 'WHENKNIFEISTHROWED fonctionne sur téléphone, tablette et ordinateur avec clavier.',
     noLoadT: 'Le jeu ne s’est pas chargé', noLoadX: 'Le moteur 3D n’a pas pu être chargé. Vérifie ta connexion et recharge la page.',
@@ -280,14 +291,14 @@ h2 { margin: 0; font: 400 clamp(34px, 9vw, 56px)/1 var(--display); text-transfor
   };
   T.pt = {
     eyebrow: 'Campo de 600 × 600 m · 20 macacos · 1 tagger',
-    lede: 'Você é um macaco azul num campo enorme. O tagger branco com rabiscos vermelhos transforma em tagger quem ele tocar. Aguente três minutos. A grama alta nas bordas do mapa é uma parede que não dá para atravessar.',
+    lede: 'Você é um macaco azul num campo enorme. O tagger branco com rabiscos vermelhos transforma em tagger quem ele tocar. Aguente cinco minutos. A grama alta nas bordas do mapa é uma parede que não dá para atravessar.',
     tTouch: 'Celular', dTouch: 'O polegar esquerdo move o macaco e o direito gira a cabeça. O botão no canto inferior direito pula.',
     tKeys: 'Teclas', dKeys: 'W A S D para andar, setas para girar a cabeça, espaço para pular. Parado você pula para cima e andando pula com impulso. No ar você não pode se mover.',
     tMouse: 'Mouse', dMouse: 'Clique no campo para capturar o cursor (Esc solta). Se não capturar, arraste para olhar.',
     play: 'Jogar', again: 'Jogar de novo', keyJump: 'Espaço: pular', jump: 'Pular',
     whisper: 'Não se mexa. Não faça barulho. Está perto.',
     endAllEy: 'Fim da rodada', endAllT: 'O campo todo ficou branco', endAllA: 'Você contaminou {n} e terminou em {t}.', endAllB: 'Os taggers pegaram todo mundo em {t}.',
-    winEy: 'Vitória', winT: 'Você sobreviveu', winX: 'Passaram três minutos e você ainda é azul. Macacos azuis no campo: {n}.',
+    winEy: 'Vitória', winT: 'Você sobreviveu', winX: 'Passaram cinco minutos e você ainda é azul. Macacos azuis no campo: {n}.',
     loseEy: 'Tempo esgotado', loseT: 'Não deu tempo', loseX: 'Você contaminou {n}. Macacos azuis restantes: {n2}.',
     noDevT: 'Indisponível no seu dispositivo', noDevX: 'WHENKNIFEISTHROWED funciona em celulares, tablets e computadores com teclado.',
     noLoadT: 'O jogo não carregou', noLoadX: 'Não foi possível carregar o motor 3D. Verifique a conexão e abra a página de novo.',
@@ -295,14 +306,14 @@ h2 { margin: 0; font: 400 clamp(34px, 9vw, 56px)/1 var(--display); text-transfor
   };
   T.tr = {
     eyebrow: '600 × 600 m alan · 20 maymun · 1 tagger',
-    lede: 'Kocaman bir alanda mavi bir maymunsun. Kırmızı karalamalı beyaz tagger, dokunduğu herkesi kendisi gibi tagger yapar. Üç dakika dayan. Haritanın kenarlarındaki uzun otlar geçilemeyen bir duvardır.',
+    lede: 'Kocaman bir alanda mavi bir maymunsun. Kırmızı karalamalı beyaz tagger, dokunduğu herkesi kendisi gibi tagger yapar. Beş dakika dayan. Haritanın kenarlarındaki uzun otlar geçilemeyen bir duvardır.',
     tTouch: 'Telefon', dTouch: 'Sol parmak maymunu hareket ettirir, sağ parmak başı çevirir. Sağ alttaki düğme zıplatır.',
     tKeys: 'Tuşlar', dKeys: 'W A S D ile yürü, ok tuşlarıyla başı çevir, boşluk ile zıpla. Dururken yukarı zıplarsın, yürürken atılarak zıplarsın. Havadayken hareket edemezsin.',
     tMouse: 'Fare', dMouse: 'İmleci yakalamak için alana tıkla (Esc bırakır). Yakalanmazsa sürükleyerek bak.',
     play: 'Oyna', again: 'Tekrar oyna', keyJump: 'Boşluk: zıpla', jump: 'Zıpla',
     whisper: 'Kıpırdama. Ses çıkarma. O çok yakında.',
     endAllEy: 'Tur bitti', endAllT: 'Bütün alan beyaz', endAllA: '{n} kişiyi bulaştırdın ve {t} içinde bitirdin.', endAllB: 'Taggerlar herkese {t} içinde ulaştı.',
-    winEy: 'Zafer', winT: 'Hayatta kaldın', winX: 'Üç dakika geçti ve hâlâ mavisin. Alandaki mavi maymun sayısı: {n}.',
+    winEy: 'Zafer', winT: 'Hayatta kaldın', winX: 'Beş dakika geçti ve hâlâ mavisin. Alandaki mavi maymun sayısı: {n}.',
     loseEy: 'Süre doldu', loseT: 'Yetişemedin', loseX: '{n} kişiyi bulaştırdın. Kalan mavi maymun: {n2}.',
     noDevT: 'Cihazınızda kullanılamıyor', noDevX: 'WHENKNIFEISTHROWED telefon, tablet ve klavyeli bilgisayarlarda çalışır.',
     noLoadT: 'Oyun yüklenemedi', noLoadX: '3D motoru yüklenemedi. Bağlantını kontrol et ve sayfayı yeniden aç.',
@@ -310,14 +321,14 @@ h2 { margin: 0; font: 400 clamp(34px, 9vw, 56px)/1 var(--display); text-transfor
   };
   T.zh = {
     eyebrow: '600 × 600 米的场地 · 20 只猴子 · 1 个抓人者',
-    lede: '你是一只在广阔场地上的蓝色猴子。带红色涂鸦的白色抓人者会把碰到的每个人变成抓人者。坚持三分钟。地图边缘的高草是一堵无法穿过的墙。',
+    lede: '你是一只在广阔场地上的蓝色猴子。带红色涂鸦的白色抓人者会把碰到的每个人变成抓人者。坚持五分钟。地图边缘的高草是一堵无法穿过的墙。',
     tTouch: '手机', dTouch: '左手指移动猴子，右手指转头。右下角按钮是跳跃。',
     tKeys: '按键', dKeys: 'W A S D 移动，方向键转头，空格跳跃。站着跳是原地起跳，移动时跳是带冲刺的跳跃。在空中无法移动。',
     tMouse: '鼠标', dMouse: '点击场地捕获光标（按 Esc 释放）。如果没有捕获，可以拖动来转头。',
     play: '开始', again: '再玩一次', keyJump: '空格：跳跃', jump: '跳跃',
     whisper: '别动。别出声。它就在附近。',
     endAllEy: '本轮结束', endAllT: '整个场地都变白了', endAllA: '你感染了 {n} 个，用时 {t}。', endAllB: '抓人者用 {t} 抓到了所有人。',
-    winEy: '胜利', winT: '你活下来了', winX: '三分钟过去了，你还是蓝色。场上剩余蓝猴：{n}。',
+    winEy: '胜利', winT: '你活下来了', winX: '五分钟过去了，你还是蓝色。场上剩余蓝猴：{n}。',
     loseEy: '时间到', loseT: '没来得及', loseX: '你感染了 {n} 个。剩余蓝猴：{n2}。',
     noDevT: '您的设备不支持', noDevX: 'WHENKNIFEISTHROWED 可在手机、平板和带键盘的电脑上运行。',
     noLoadT: '游戏未能加载', noLoadX: '无法加载 3D 引擎。请检查网络并重新打开页面。',
@@ -325,19 +336,29 @@ h2 { margin: 0; font: 400 clamp(34px, 9vw, 56px)/1 var(--display); text-transfor
   };
   T.ja = {
     eyebrow: '600 × 600 m のフィールド · サル20匹 · 鬼1匹',
-    lede: 'あなたは広いフィールドにいる青いサル。赤い落書きだらけの白い鬼は、触れた相手を同じ鬼に変えます。3分間生き延びよう。マップの端の高い草は通り抜けられない壁です。',
+    lede: 'あなたは広いフィールドにいる青いサル。赤い落書きだらけの白い鬼は、触れた相手を同じ鬼に変えます。5分間生き延びよう。マップの端の高い草は通り抜けられない壁です。',
     tTouch: 'スマホ', dTouch: '左の指でサルを動かし、右の指で頭の向きを変えます。右下のボタンでジャンプ。',
     tKeys: 'キー', dKeys: 'W A S D で移動、矢印キーで頭を回し、スペースでジャンプ。止まっていれば真上に、移動中はダッシュ付きでジャンプします。空中では動けません。',
     tMouse: 'マウス', dMouse: 'フィールドをクリックするとカーソルを固定します（Esc で解除）。固定されない場合はドラッグで見回します。',
     play: 'プレイ', again: 'もう一度', keyJump: 'スペース：ジャンプ', jump: 'ジャンプ',
     whisper: '動くな。音を立てるな。すぐそばにいる。',
     endAllEy: 'ラウンド終了', endAllT: 'フィールドが真っ白に', endAllA: '{n}匹を感染させ、{t} で終了しました。', endAllB: '鬼は {t} で全員に追いつきました。',
-    winEy: '勝利', winT: '生き延びた', winX: '3分が過ぎてもまだ青いままです。残りの青いサル：{n}匹。',
+    winEy: '勝利', winT: '生き延びた', winX: '5分が過ぎてもまだ青いままです。残りの青いサル：{n}匹。',
     loseEy: 'タイムアップ', loseT: '間に合わなかった', loseX: '{n}匹を感染させました。残りの青いサル：{n2}匹。',
     noDevT: 'お使いの端末では利用できません', noDevX: 'WHENKNIFEISTHROWED はスマホ、タブレット、キーボード付きのパソコンで動作します。',
     noLoadT: 'ゲームを読み込めませんでした', noLoadX: '3Dエンジンを読み込めませんでした。接続を確認してページを開き直してください。',
     noGlX: 'この端末またはブラウザは3Dグラフィックス（WebGL）に対応していません。'
   };
+  T.ru.notesLeft = 'Осталось записок: {n}';
+  T.en.notesLeft = 'Notes left: {n}';
+  T.uk.notesLeft = 'Залишилось записок: {n}';
+  T.es.notesLeft = 'Notas restantes: {n}';
+  T.de.notesLeft = 'Übrige Zettel: {n}';
+  T.fr.notesLeft = 'Mots restants : {n}';
+  T.pt.notesLeft = 'Bilhetes restantes: {n}';
+  T.tr.notesLeft = 'Kalan not: {n}';
+  T.zh.notesLeft = '剩余字条：{n}';
+  T.ja.notesLeft = '残りのメモ：{n}';
   const LANG = (() => {
     let l = '';
     try { l = ((navigator.languages && navigator.languages[0]) || navigator.language || 'en'); } catch (e) { l = 'en'; }
@@ -389,7 +410,7 @@ h2 { margin: 0; font: 400 clamp(34px, 9vw, 56px)/1 var(--display); text-transfor
   const NOTE = { x: -(HALF - 64), z: -(HALF - 64) };       // предел, до которого можно дойти
   const BAND = 50;             // ширина полосы высокой травы
   const N_BOTS = 20;
-  const ROUND = 180;           // секунд
+  const ROUND = 300;           // секунд
   const TAU = Math.PI * 2;
   const SPD = { player: 9.6, tag: 8.9, flee: 8.5, walk: 3.2, tagWander: 5.2, rush: 13.5 };
   const rand = (a, b) => a + Math.random() * (b - a);
@@ -740,12 +761,12 @@ h2 { margin: 0; font: 400 clamp(34px, 9vw, 56px)/1 var(--display); text-transfor
   }
 
   // ---------- Состояние ----------
-  const player = { isPlayer: true, x: 0, z: 0, h: 0, yaw: 0, pitch: 0, tag: false, spd: 0, bob: 0, infected: 0, y: 0, air: null, cool: 0 };
+  const player = { isPlayer: true, x: 0, z: 0, h: 0, yaw: 0, pitch: 0, tag: false, spd: 0, bob: 0, infected: 0, y: 0, air: null, cool: 0, stun: 0, kx: 0, kz: 0 };
   const bots = [], ents = [player];
   for (let i = 0; i < N_BOTS; i++) {
     const m = createMonkey();
     scene.add(m.root);
-    Object.assign(m, { x: 0, z: 0, h: 0, spd: 0, phase: Math.random() * TAU, tag: false, wx: 0, wz: 0, wt: 0, idle: 0 });
+    Object.assign(m, { x: 0, z: 0, h: 0, spd: 0, phase: Math.random() * TAU, tag: false, wx: 0, wz: 0, wt: 0, idle: 0, y: 0, air: null, jcd: 1 });
     bots.push(m);
     ents.push(m);
   }
@@ -757,7 +778,10 @@ h2 { margin: 0; font: 400 clamp(34px, 9vw, 56px)/1 var(--display); text-transfor
       const x = clamp(cx + rand(-spread, spread), -PLAY + 12, PLAY - 12);
       const z = clamp(cz + rand(-spread, spread), -PLAY + 12, PLAY - 12);
       let ok = true;
-      for (const c of colliders) if (Math.hypot(c.x - x, c.z - z) < c.r + 2.5) { ok = false; break; }
+      for (const c of colliders) {
+        const bad = c.hw !== undefined ? (Math.abs(x - c.x) < c.hw + 2.5 && Math.abs(z - c.z) < c.hd + 2.5) : Math.hypot(c.x - x, c.z - z) < c.r + 2.5;
+        if (bad) { ok = false; break; }
+      }
       if (ok) return { x, z };
     }
     return { x: cx, z: cz };
@@ -767,7 +791,7 @@ h2 { margin: 0; font: 400 clamp(34px, 9vw, 56px)/1 var(--display); text-transfor
     noteUsed = false; noteGo = false; noteAt = rand(30, 80); noteMesh.visible = true; noteBeam.visible = true;
     noteBot = bots.length > 5 ? bots[5] : null;
     player.x = 0; player.z = 0; player.yaw = rand(0, TAU); player.pitch = 0;
-    player.tag = false; player.spd = 0; player.infected = 0; player.y = 0; player.air = null; player.cool = 0; jumpReq = false;
+    player.tag = false; player.spd = 0; player.infected = 0; player.y = 0; player.air = null; player.cool = 0; jumpReq = false; player.stun = 0; player.kx = 0; player.kz = 0;
     setHands(false);
     bots.forEach((b, i) => {
       let s;
@@ -775,7 +799,7 @@ h2 { margin: 0; font: 400 clamp(34px, 9vw, 56px)/1 var(--display); text-transfor
       else {
         do { s = freeSpot(0, 0, PLAY - 20); } while (Math.hypot(s.x, s.z) < 60);
       }
-      b.x = s.x; b.z = s.z; b.h = rand(0, TAU); b.spd = 0; b.tag = false; b.idle = 0; b.wt = 0;
+      b.x = s.x; b.z = s.z; b.h = rand(0, TAU); b.spd = 0; b.tag = false; b.idle = 0; b.wt = 0; b.air = null; b.y = 0;
       b.wx = b.x; b.wz = b.z;
       setLook(b, false);
     });
@@ -804,23 +828,25 @@ h2 { margin: 0; font: 400 clamp(34px, 9vw, 56px)/1 var(--display); text-transfor
 
   const pillarGeo = new THREE.CylinderGeometry(1, 1.15, 7, 7);
   const rockMat = new THREE.MeshLambertMaterial({ color: 0x4a443c, flatShading: true });
-  function buildCave(half, lines, singles) {
+  function buildCave(half, lines, singles, mine) {
+    const mm2 = mine ? getMineMats() : null;
+    const rk = mine ? mm2.rock : rockMat;
     const g = new THREE.Group(), cols = [];
     const size = half * 2 + 40;
-    const fl = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshLambertMaterial({ color: 0x2e2923 }));
+    const fl = new THREE.Mesh(new THREE.PlaneGeometry(size, size), (mine ? mm2.floor : new THREE.MeshLambertMaterial({ color: 0x2e2923 })));
     fl.rotation.x = -Math.PI / 2;
     g.add(fl);
-    const ce = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshLambertMaterial({ color: 0x1f1c19 }));
+    const ce = new THREE.Mesh(new THREE.PlaneGeometry(size, size), (mine ? mm2.ceil : new THREE.MeshLambertMaterial({ color: 0x1f1c19 })));
     ce.rotation.x = Math.PI / 2; ce.position.y = 7;
     g.add(ce);
     [[0, 1], [0, -1], [1, 0], [-1, 0]].forEach((d) => {
-      const w = new THREE.Mesh(new THREE.BoxGeometry(d[0] ? 6 : size, 8, d[1] ? 6 : size), rockMat);
+      const w = new THREE.Mesh(new THREE.BoxGeometry(d[0] ? 6 : size, 8, d[1] ? 6 : size), mine ? mm2.wall : rockMat);
       w.position.set(d[0] * (half + 3), 4, d[1] * (half + 3));
       g.add(w);
     });
     const put = (x, z, r) => {
       if (Math.hypot(x, z) < 9 || Math.abs(x) > half - 4 || Math.abs(z) > half - 4) return;
-      const m = new THREE.Mesh(pillarGeo, rockMat);
+      const m = new THREE.Mesh(pillarGeo, rk);
       m.position.set(x, 3.5, z); m.scale.set(r, 1, r); m.rotation.y = Math.random() * 6;
       g.add(m);
       cols.push({ x, z, r });
@@ -831,6 +857,7 @@ h2 { margin: 0; font: 400 clamp(34px, 9vw, 56px)/1 var(--display); text-transfor
       for (let k = 0; k < n; k++) { put(x, z, r); if (horiz) x += r * 1.8; else z += r * 1.8; }
     }
     for (let i = 0; i < singles; i++) put(rand(-half, half), rand(-half, half), rand(1.2, 2.8));
+    if (mine) decorateMine(g, cols, half, rk);
     return { g, cols };
   }
   function spotAway(minD, avoid) {
@@ -899,6 +926,325 @@ h2 { margin: 0; font: 400 clamp(34px, 9vw, 56px)/1 var(--display); text-transfor
   function showWhisper(on) { whisperEl.hidden = !on; }
   function playerNoise() { return !!player.air || player.spd > 0.9; }
 
+  const counterEl = $('counter');
+
+  // ---------- Шахта: материалы и оформление ----------
+  let mineMats = null;
+  function getMineMats() {
+    if (mineMats) return mineMats;
+    const mk = (base, blots, cracks) => {
+      const c = document.createElement('canvas');
+      c.width = c.height = 256;
+      const x = c.getContext('2d');
+      x.fillStyle = base; x.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < blots; i++) {
+        x.fillStyle = Math.random() < 0.5 ? 'rgba(0,0,0,0.14)' : 'rgba(255,240,220,0.07)';
+        x.beginPath(); x.arc(Math.random() * 256, Math.random() * 256, 4 + Math.random() * 26, 0, TAU); x.fill();
+      }
+      x.strokeStyle = 'rgba(0,0,0,0.35)'; x.lineWidth = 1.5;
+      for (let i = 0; i < cracks; i++) {
+        x.beginPath();
+        let px = Math.random() * 256, py = Math.random() * 256;
+        x.moveTo(px, py);
+        for (let k = 0; k < 6; k++) { px += (Math.random() - 0.5) * 50; py += (Math.random() - 0.5) * 50; x.lineTo(px, py); }
+        x.stroke();
+      }
+      const t = new THREE.CanvasTexture(c);
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      return t;
+    };
+    const rock = mk('#5b5248', 70, 14), wall = rock.clone(), floor = mk('#3d3228', 120, 6), ceil = mk('#2b2520', 60, 10);
+    rock.repeat.set(2, 1); wall.repeat.set(28, 2); wall.needsUpdate = true; floor.repeat.set(26, 26); ceil.repeat.set(20, 20);
+    mineMats = {
+      rock: new THREE.MeshLambertMaterial({ map: rock, flatShading: true }),
+      wall: new THREE.MeshLambertMaterial({ map: wall }),
+      floor: new THREE.MeshLambertMaterial({ map: floor }),
+      ceil: new THREE.MeshLambertMaterial({ map: ceil })
+    };
+    return mineMats;
+  }
+  function decorateMine(g, cols, half, rk) {
+    const wood = new THREE.MeshLambertMaterial({ color: 0x6b4a2b });
+    const metal = new THREE.MeshLambertMaterial({ color: 0x3b3f45 });
+    const glow = new THREE.MeshBasicMaterial({ color: 0xffc766 });
+    const postGeo = new THREE.BoxGeometry(0.35, 4.6, 0.35), beamGeo = new THREE.BoxGeometry(5.2, 0.4, 0.4);
+    const lanternGeo = new THREE.SphereGeometry(0.17, 8, 6);
+    // Рамы крепи с фонарями
+    for (let i = 0; i < 16; i++) {
+      const x = rand(-half + 10, half - 10), z = rand(-half + 10, half - 10), rot = Math.random() < 0.5 ? 0 : Math.PI / 2;
+      if (Math.hypot(x, z) < 9) continue;
+      const fr = new THREE.Group();
+      [-2.4, 2.4].forEach((ox) => { const p = new THREE.Mesh(postGeo, wood); p.position.set(ox, 2.3, 0); fr.add(p); });
+      const b = new THREE.Mesh(beamGeo, wood); b.position.set(0, 4.45, 0); fr.add(b);
+      const l = new THREE.Mesh(lanternGeo, glow); l.position.set(0, 4.0, 0.3); fr.add(l);
+      fr.position.set(x, 0, z); fr.rotation.y = rot;
+      g.add(fr);
+      [-2.4, 2.4].forEach((ox) => cols.push({ x: x + Math.cos(rot) * ox, z: z - Math.sin(rot) * ox, r: 0.3 }));
+    }
+    // Рельсы и шпалы
+    const len = half * 1.6, step = 1.4, n = Math.floor(len / step);
+    const sleepers = new THREE.InstancedMesh(new THREE.BoxGeometry(0.3, 0.06, 1.7), wood, n * 3);
+    const railGeo = new THREE.BoxGeometry(len, 0.08, 0.1);
+    for (let i = 0; i < 3; i++) {
+      const horiz = i % 2 === 0, off = rand(-half + 15, half - 15);
+      [-0.6, 0.6].forEach((o) => {
+        const r = new THREE.Mesh(railGeo, metal);
+        r.position.set(horiz ? 0 : off + o, 0.07, horiz ? off + o : 0);
+        r.rotation.y = horiz ? 0 : Math.PI / 2;
+        g.add(r);
+      });
+      for (let k = 0; k < n; k++) {
+        const a = -len / 2 + k * step;
+        dummy.position.set(horiz ? a : off, 0.03, horiz ? off : a);
+        dummy.rotation.set(0, horiz ? 0 : Math.PI / 2, 0);
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        sleepers.setMatrixAt(i * n + k, dummy.matrix);
+      }
+    }
+    sleepers.instanceMatrix.needsUpdate = true;
+    sleepers.frustumCulled = false;
+    g.add(sleepers);
+    // Вагонетки с рудой
+    for (let i = 0; i < 4; i++) {
+      const x = rand(-half + 12, half - 12), z = rand(-half + 12, half - 12);
+      if (Math.hypot(x, z) < 10) continue;
+      const c = new THREE.Group();
+      const body = new THREE.Mesh(G.box, metal); body.scale.set(1.9, 0.9, 1.2); body.position.y = 0.75;
+      const ore = new THREE.Mesh(G.sph, new THREE.MeshLambertMaterial({ color: 0x6e675d, flatShading: true }));
+      ore.scale.set(0.8, 0.35, 0.5); ore.position.y = 1.25;
+      c.add(body, ore);
+      c.position.set(x, 0, z); c.rotation.y = rand(0, TAU);
+      g.add(c);
+      cols.push({ x, z, r: 1.15 });
+    }
+    // Сталактиты
+    const st = new THREE.InstancedMesh(new THREE.ConeGeometry(0.45, 2.4, 6), rk, 170);
+    for (let i = 0; i < 170; i++) {
+      const sc = rand(0.5, 1.8);
+      dummy.position.set(rand(-half, half), 7 - 1.2 * sc, rand(-half, half));
+      dummy.rotation.set(Math.PI, 0, 0);
+      dummy.scale.set(sc * rand(0.7, 1.3), sc, sc * rand(0.7, 1.3));
+      dummy.updateMatrix();
+      st.setMatrixAt(i, dummy.matrix);
+    }
+    st.instanceMatrix.needsUpdate = true;
+    st.frustumCulled = false;
+    g.add(st);
+    // Светящиеся кристаллы
+    const cr = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.35), new THREE.MeshBasicMaterial({ color: 0xffffff }), 80);
+    const cc = new THREE.Color();
+    for (let i = 0; i < 80; i++) {
+      const side = (Math.random() * 4) | 0, e = half - 1.4, a = rand(-half + 3, half - 3);
+      const x = side === 0 ? -e : side === 1 ? e : (Math.random() < 0.5 ? a : rand(-half, half));
+      const z = side === 2 ? -e : side === 3 ? e : (side < 2 ? a : rand(-half, half));
+      const sc = rand(0.6, 1.7);
+      dummy.position.set(x, 0.3 + sc * 0.4, z);
+      dummy.rotation.set(rand(-0.3, 0.3), rand(0, TAU), rand(-0.3, 0.3));
+      dummy.scale.set(sc * 0.7, sc * 1.8, sc * 0.7);
+      dummy.updateMatrix();
+      cr.setMatrixAt(i, dummy.matrix);
+      cc.setHex(Math.random() < 0.6 ? 0x59e0ff : 0xb07bff);
+      cr.setColorAt(i, cc);
+    }
+    cr.instanceMatrix.needsUpdate = true;
+    if (cr.instanceColor) cr.instanceColor.needsUpdate = true;
+    cr.frustumCulled = false;
+    g.add(cr);
+  }
+
+  // ---------- Детский сад ----------
+  function kidFloorTexture() {
+    const c = document.createElement('canvas');
+    c.width = c.height = 128;
+    const x = c.getContext('2d');
+    x.fillStyle = '#c9bfd3'; x.fillRect(0, 0, 128, 128);
+    x.fillStyle = '#a9bccb'; x.fillRect(0, 0, 64, 64); x.fillRect(64, 64, 64, 64);
+    for (let i = 0; i < 160; i++) { x.fillStyle = 'rgba(0,0,0,' + Math.random() * 0.06 + ')'; x.fillRect(Math.random() * 128, Math.random() * 128, 2, 2); }
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    return t;
+  }
+  function drawingTexture(kind) {
+    const c = document.createElement('canvas');
+    c.width = 160; c.height = 120;
+    const x = c.getContext('2d');
+    x.fillStyle = '#e8e2d2'; x.fillRect(0, 0, 160, 120);
+    x.lineWidth = 4; x.lineCap = 'round';
+    if (kind === 0) {
+      x.strokeStyle = '#d9a21b'; x.beginPath(); x.arc(125, 30, 16, 0, TAU); x.stroke();
+      x.strokeStyle = '#3a78ee'; x.strokeRect(30, 55, 60, 45);
+      x.beginPath(); x.moveTo(24, 57); x.lineTo(60, 28); x.lineTo(96, 57); x.stroke();
+    } else if (kind === 1) {
+      x.strokeStyle = '#2f8a3e';
+      [40, 80, 120].forEach((px) => {
+        x.beginPath(); x.arc(px, 40, 12, 0, TAU);
+        x.moveTo(px, 52); x.lineTo(px, 86); x.moveTo(px - 16, 66); x.lineTo(px + 16, 66);
+        x.moveTo(px, 86); x.lineTo(px - 12, 108); x.moveTo(px, 86); x.lineTo(px + 12, 108);
+        x.stroke();
+      });
+      x.fillStyle = '#000'; x.fillRect(108, 28, 24, 24);
+    } else {
+      x.strokeStyle = '#d8201a'; x.beginPath();
+      let a = 0, r = 2;
+      x.moveTo(80, 60);
+      for (let k = 0; k < 160; k++) { a += 0.35; r += 0.45; x.lineTo(80 + Math.cos(a) * r, 60 + Math.sin(a) * r * 0.8); }
+      x.stroke();
+    }
+    return new THREE.CanvasTexture(c);
+  }
+  function buildKinder(half) {
+    const g = new THREE.Group(), cols = [], H = 4.6, size = half * 2 + 40;
+    const ft = kidFloorTexture();
+    ft.repeat.set(size / 6, size / 6);
+    const fl = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshLambertMaterial({ map: ft }));
+    fl.rotation.x = -Math.PI / 2;
+    g.add(fl);
+    const ce = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshLambertMaterial({ color: 0x2b2733 }));
+    ce.rotation.x = Math.PI / 2; ce.position.y = H;
+    g.add(ce);
+    const mats = [0xc98aa3, 0x8fb4c6, 0xb6c486, 0xd6b66c, 0xa99bd0].map((c) => new THREE.MeshLambertMaterial({ color: c }));
+    const pick = () => mats[(Math.random() * mats.length) | 0];
+    const box = (x, z, hw, hd, mat, h, y0) => {
+      const m = new THREE.Mesh(G.box, mat);
+      m.scale.set(hw * 2, h, hd * 2); m.position.set(x, y0 + h / 2, z);
+      g.add(m);
+    };
+    const wall = (x0, z0, x1, z1, mat) => {
+      const hw = Math.abs(x1 - x0) / 2, hd = Math.abs(z1 - z0) / 2, x = (x0 + x1) / 2, z = (z0 + z1) / 2;
+      box(x, z, hw, hd, mat, H, 0);
+      cols.push({ x, z, hw, hd });
+    };
+    const outer = mats[0];
+    wall(-half - 2, -half - 2, half + 2, -half, outer);
+    wall(-half - 2, half, half + 2, half + 2, outer);
+    wall(-half - 2, -half, -half, half, outer);
+    wall(half, -half, half + 2, half, outer);
+    const decalGeo = new THREE.PlaneGeometry(2.4, 1.8);
+    const decalMats = [0, 1, 2].map((k) => new THREE.MeshBasicMaterial({ map: drawingTexture(k), color: 0xb8b8b8 }));
+    const N = 5, cell = (half * 2) / N, T = 0.4, dw = 3.6;
+    for (let i = 1; i < N; i++) {
+      const b = -half + cell * i;
+      for (let j = 0; j < N; j++) {
+        const a0 = -half + cell * j, a1 = a0 + cell, mid = (a0 + a1) / 2;
+        const dc = mid + rand(-8, 8), m1 = pick();
+        wall(b - T, a0 - T, b + T, dc - dw, m1);
+        wall(b - T, dc + dw, b + T, a1 + T, m1);
+        const dc2 = mid + rand(-8, 8), m2 = pick();
+        wall(a0 - T, b - T, dc2 - dw, b + T, m2);
+        wall(dc2 + dw, b - T, a1 + T, b + T, m2);
+        if (Math.random() < 0.6) {
+          const side = Math.random() < 0.5 ? 1 : -1;
+          const d = new THREE.Mesh(decalGeo, decalMats[(Math.random() * 3) | 0]);
+          d.position.set(b + side * (T + 0.03), 2.1, (a0 + dc - dw) / 2);
+          d.rotation.y = side > 0 ? Math.PI / 2 : -Math.PI / 2;
+          g.add(d);
+        }
+      }
+    }
+    const furn = [0xe7b04a, 0x62a8d8, 0xd9607a, 0x7ec17a, 0xf2efe6].map((c) => new THREE.MeshLambertMaterial({ color: c }));
+    const fp = () => furn[(Math.random() * furn.length) | 0];
+    const hits = (x, z, m) => cols.some((c) => (c.hw !== undefined ? (Math.abs(x - c.x) < c.hw + m && Math.abs(z - c.z) < c.hd + m) : Math.hypot(x - c.x, z - c.z) < c.r + m));
+    for (let i = 0; i < 110; i++) {
+      const x = rand(-half + 5, half - 5), z = rand(-half + 5, half - 5);
+      if (Math.hypot(x, z) < 9 || hits(x, z, 2.2)) continue;
+      const kind = (Math.random() * 4) | 0;
+      if (kind === 0) { box(x, z, 0.9, 0.55, fp(), 0.55, 0); cols.push({ x, z, hw: 0.9, hd: 0.55 }); }
+      else if (kind === 1) { box(x, z, 0.25, 0.25, fp(), 0.5, 0); box(x + 0.08, z, 0.25, 0.25, fp(), 0.5, 0.5); cols.push({ x, z, hw: 0.3, hd: 0.25 }); }
+      else if (kind === 2) { box(x, z, 1.0, 0.55, furn[4], 0.9, 0); cols.push({ x, z, hw: 1.0, hd: 0.55 }); }
+      else {
+        box(x, z, 0.22, 0.22, fp(), 0.5, 0); cols.push({ x, z, hw: 0.22, hd: 0.22 });
+        const ball = new THREE.Mesh(G.sph, fp());
+        ball.scale.set(0.3, 0.3, 0.3); ball.position.set(x + 1.2, 0.3, z + 0.5);
+        g.add(ball);
+      }
+    }
+    return { g, cols };
+  }
+
+  // ---------- Мимик ----------
+  const mimic = {
+    m: createMonkey(), h: createHorse(), on: false, form: 'monkey', x: 0, z: 0, hd: 0, wx: 0, wz: 0, wt: 0,
+    cool: 0, fleeT: 0, free: 0, chk: 0, cx: 0, cz: 0, t: 0, phase: 0, stepT: 0, lpx: 0, lpz: 0, spd: 0
+  };
+  scene.add(mimic.m.root, mimic.h.root);
+  mimic.m.root.visible = false; mimic.h.root.visible = false;
+  function hideExtras() {
+    mimic.on = false; mimic.m.root.visible = false; mimic.h.root.visible = false;
+    counterEl.hidden = true;
+  }
+  function mimicToHorse() {
+    const M = mimic;
+    M.form = 'horse'; M.t = 10; M.stepT = 0; M.fleeT = 0; M.spd = 0;
+    M.m.root.visible = false; M.h.root.visible = true;
+    flash();
+    beep(120, 40, 0.6, 'sawtooth', 0.09);
+  }
+  function updateMimic(dt) {
+    const M = mimic;
+    if (!M.on) return;
+    const dx = player.x - M.x, dz = player.z - M.z, d = Math.hypot(dx, dz) || 0.001;
+    const ddt = Math.max(dt, 0.001);
+    const pvx = (player.x - M.lpx) / ddt, pvz = (player.z - M.lpz) / ddt;
+    M.lpx = player.x; M.lpz = player.z;
+    if (M.form === 'monkey') {
+      M.cool -= dt; M.free -= dt;
+      const away = (pvx * dx + pvz * dz) / d;
+      const fleeing = player.stun <= 0 && d < 22 && (!!player.air || away > 2.5);
+      if (fleeing) M.fleeT += dt; else M.fleeT = Math.max(0, M.fleeT - dt * 2);
+      if (M.fleeT > 0.8) { mimicToHorse(); return; }
+      let tx, tz, v;
+      if (d < 34 && M.cool <= 0 && M.free <= 0) { tx = player.x; tz = player.z; v = 12; }
+      else {
+        M.wt -= dt;
+        if (M.wt <= 0 || Math.hypot(M.wx - M.x, M.wz - M.z) < 3) {
+          const s = freeSpot(0, 0, PLAY - 8);
+          M.wx = s.x; M.wz = s.z; M.wt = rand(3, 7);
+        }
+        tx = M.wx; tz = M.wz; v = M.cool > 0 ? 7 : 9;
+      }
+      M.hd += clamp(angDiff(M.hd, Math.atan2(tx - M.x, tz - M.z)), -10 * dt, 10 * dt);
+      M.x += Math.sin(M.hd) * v * dt; M.z += Math.cos(M.hd) * v * dt;
+      resolve(M, 0.7);
+      M.chk -= dt;
+      if (M.chk <= 0) {
+        M.chk = 0.7;
+        if (Math.hypot(M.x - M.cx, M.z - M.cz) < 1.5) { M.free = 2.2; M.wt = 0; }
+        M.cx = M.x; M.cz = M.z;
+      }
+      if (d < 1.6 && M.cool <= 0) {
+        player.kx = dx / d * 16; player.kz = dz / d * 16; player.stun = 0.9;
+        M.cool = 3.2;
+        flash(); thump(0.9);
+      }
+      M.spd += (v - M.spd) * Math.min(1, dt * 8);
+      M.phase += M.spd * dt * 1.1;
+      const amp = Math.min(1, M.spd / 5) * 0.9, sw = Math.sin(M.phase) * amp;
+      M.m.armL.rotation.x = -sw * 0.8; M.m.armR.rotation.x = sw * 0.8;
+      M.m.rig.position.y = -0.42 + Math.abs(Math.sin(M.phase)) * 0.09 * amp;
+      M.m.root.position.set(M.x, 0, M.z);
+      M.m.root.rotation.y = M.hd;
+    } else {
+      M.t -= dt;
+      M.hd += clamp(angDiff(M.hd, Math.atan2(dx, dz)), -13 * dt, 13 * dt);
+      M.x = clamp(M.x + Math.sin(M.hd) * 19 * dt, -PLAY, PLAY);
+      M.z = clamp(M.z + Math.cos(M.hd) * 19 * dt, -PLAY, PLAY);
+      M.phase += 19 * dt * 1.5;
+      const sw = Math.sin(M.phase) * 0.9, L = M.h.legs;
+      L[0].rotation.x = sw; L[1].rotation.x = -sw; L[2].rotation.x = -sw; L[3].rotation.x = sw;
+      M.h.rig.position.y = Math.abs(Math.sin(M.phase)) * 0.12;
+      M.h.root.position.set(M.x, 0, M.z);
+      M.h.root.rotation.y = M.hd;
+      M.stepT -= dt;
+      if (M.stepT <= 0) { M.stepT = 0.2; thump(clamp(1.3 - d / 90, 0.15, 1)); }
+      if (d < 1.9) { toMenu(); return; }
+      if (M.t <= 0) {
+        M.form = 'monkey'; M.cool = 6; M.free = 0; M.fleeT = 0;
+        M.h.root.visible = false; M.m.root.visible = true;
+      }
+    }
+  }
+
   function chime(v) {
     beep(1760, 1760, 0.6, 'sine', 0.06 * v);
     beep(2637, 2637, 0.5, 'sine', 0.03 * v);
@@ -941,6 +1287,7 @@ h2 { margin: 0; font: 400 clamp(34px, 9vw, 56px)/1 var(--display); text-transfor
     renderer.setClearColor(0xeed8bb);
     lamp.visible = false; amb.visible = false;
     horse.state = 'off'; horse.root.visible = false;
+    hideExtras();
     showWhisper(false);
     player.air = null; player.y = 0; player.spd = 0;
     if (restore && fieldSave) {
@@ -957,22 +1304,26 @@ h2 { margin: 0; font: 400 clamp(34px, 9vw, 56px)/1 var(--display); text-transfor
       fieldSave = { x: player.x, z: player.z, yaw: player.yaw, bots: bots.map((b) => ({ x: b.x, z: b.z, h: b.h, tag: b.tag })) };
     }
     leaveDark();
+    hideExtras();
     world = kind;
     setFieldVisible(false);
-    const half = kind === 'tunnel' ? 44 : 70;
+    const half = kind === 'tunnel' ? 44 : kind === 'mine' ? 70 : 90;
     PLAY = half - 2;
-    const cave = buildCave(half, kind === 'tunnel' ? 9 : 12, kind === 'tunnel' ? 16 : 40);
-    dark.group = cave.g; dark.t = 0; dark.ping = 0;
+    const cave = kind === 'kinder' ? buildKinder(half)
+      : buildCave(half, kind === 'tunnel' ? 9 : 12, kind === 'tunnel' ? 16 : 40, kind === 'mine');
+    dark.group = cave.g; dark.t = 0; dark.ping = 0; dark.lastN = -1;
     scene.add(cave.g);
     colliders = cave.cols;
-    scene.fog = new THREE.Fog(0x000000, 2, kind === 'tunnel' ? 24 : 28);
+    scene.fog = new THREE.Fog(0x000000, 2, kind === 'tunnel' ? 24 : kind === 'mine' ? 28 : 30);
     renderer.setClearColor(0x000000);
     lamp.visible = true; amb.visible = true;
     player.x = 0; player.z = 0; player.yaw = rand(0, TAU); player.pitch = 0;
-    player.y = 0; player.air = null; player.spd = 0;
+    player.y = 0; player.air = null; player.spd = 0; player.stun = 0; player.kx = 0; player.kz = 0;
+    horse.state = 'off'; horse.root.visible = false;
+    showWhisper(false);
     bots.forEach((b) => {
       const s = spotAway(12);
-      b.x = s.x; b.z = s.z; b.h = rand(0, TAU); b.spd = 0; b.idle = 0; b.wt = 0; b.wx = b.x; b.wz = b.z;
+      b.x = s.x; b.z = s.z; b.h = rand(0, TAU); b.spd = 0; b.idle = 0; b.wt = 0; b.wx = b.x; b.wz = b.z; b.air = null; b.y = 0;
     });
     const placed = [];
     if (kind === 'tunnel') {
@@ -984,8 +1335,7 @@ h2 { margin: 0; font: 400 clamp(34px, 9vw, 56px)/1 var(--display); text-transfor
         cave.g.add(m);
         dark.bells.push({ m, x: s.x, z: s.z });
       }
-      horse.state = 'off';
-    } else {
+    } else if (kind === 'mine') {
       for (let i = 0; i < 20; i++) {
         const s = spotAway(8);
         const m = new THREE.Mesh(noteGeo2, noteMat2);
@@ -994,7 +1344,15 @@ h2 { margin: 0; font: 400 clamp(34px, 9vw, 56px)/1 var(--display); text-transfor
         cave.g.add(m);
         dark.notes.push({ m, x: s.x, z: s.z });
       }
-      horse.state = 'wait'; horse.t = 6; horse.root.visible = false;
+      horse.state = 'wait'; horse.t = 6;
+      counterEl.hidden = false;
+      counterEl.textContent = t('notesLeft', { n: 20 });
+      dark.lastN = 20;
+    } else {
+      horse.state = 'wait'; horse.t = 8;
+      const s = spotAway(40);
+      Object.assign(mimic, { on: true, form: 'monkey', x: s.x, z: s.z, hd: rand(0, TAU), wt: 0, cool: 4, fleeT: 0, free: 0, chk: 0.7, cx: s.x, cz: s.z, spd: 0, lpx: player.x, lpz: player.z });
+      mimic.m.root.visible = true; mimic.h.root.visible = false;
     }
   }
   function toMenu() {
@@ -1112,7 +1470,7 @@ h2 { margin: 0; font: 400 clamp(34px, 9vw, 56px)/1 var(--display); text-transfor
       dark.ping -= dt;
       if (dark.ping <= 0 && nearest < 45) { dark.ping = 1.2 + nearest / 25; chime(clamp(1 - nearest / 45, 0.08, 1) * 0.6); }
       if (dark.bells.length === 0) { flash(); enterDark('mine'); }
-    } else {
+    } else if (world === 'mine') {
       for (let i = dark.notes.length - 1; i >= 0; i--) {
         const n = dark.notes[i];
         if (Math.hypot(n.x - player.x, n.z - player.z) < 1.9 && player.y < 1.4) {
@@ -1120,8 +1478,15 @@ h2 { margin: 0; font: 400 clamp(34px, 9vw, 56px)/1 var(--display); text-transfor
           beep(700, 380, 0.09, 'triangle', 0.05);
         }
       }
+      if (dark.lastN !== dark.notes.length) {
+        dark.lastN = dark.notes.length;
+        counterEl.textContent = t('notesLeft', { n: dark.lastN });
+      }
       updateHorse(dt);
-      if (world === 'mine' && dark.notes.length === 0) { enterField(true); flash(); }
+      if (world === 'mine' && dark.notes.length === 0) { flash(); enterDark('kinder'); }
+    } else {
+      updateHorse(dt);
+      if (world === 'kinder') updateMimic(dt);
     }
   }
 
@@ -1252,7 +1617,20 @@ h2 { margin: 0; font: 400 clamp(34px, 9vw, 56px)/1 var(--display); text-transfor
   // ---------- Коллизии ----------
   function resolve(e, rad) {
     for (let i = 0; i < colliders.length; i++) {
-      const c = colliders[i], lim = c.r + rad;
+      const c = colliders[i];
+      if (c.hw !== undefined) {
+        const cx = clamp(e.x, c.x - c.hw, c.x + c.hw), cz = clamp(e.z, c.z - c.hd, c.z + c.hd);
+        const ex = e.x - cx, ez = e.z - cz, d2 = ex * ex + ez * ez;
+        if (d2 < rad * rad) {
+          if (d2 > 1e-8) { const d = Math.sqrt(d2); e.x = cx + ex / d * rad; e.z = cz + ez / d * rad; }
+          else {
+            const px = c.hw - Math.abs(e.x - c.x), pz = c.hd - Math.abs(e.z - c.z);
+            if (px < pz) e.x += (e.x >= c.x ? 1 : -1) * (px + rad); else e.z += (e.z >= c.z ? 1 : -1) * (pz + rad);
+          }
+        }
+        continue;
+      }
+      const lim = c.r + rad;
       const dx = e.x - c.x;
       if (dx > lim || dx < -lim) continue;
       const dz = e.z - c.z;
@@ -1287,6 +1665,15 @@ h2 { margin: 0; font: 400 clamp(34px, 9vw, 56px)/1 var(--display); text-transfor
       }
       player.spd = 0;
       if (k >= 1) { player.air = null; player.y = 0; player.cool = 0.12; }
+      return;
+    }
+    if (player.stun > 0) {
+      player.stun -= dt;
+      player.x += player.kx * dt; player.z += player.kz * dt;
+      const dec = Math.max(0, 1 - 6 * dt);
+      player.kx *= dec; player.kz *= dec;
+      resolve(player, 0.5);
+      player.spd = 0;
       return;
     }
     if (player.cool > 0) player.cool -= dt;
@@ -1339,7 +1726,22 @@ h2 { margin: 0; font: 400 clamp(34px, 9vw, 56px)/1 var(--display); text-transfor
       if (!b.tag && Math.random() < 0.3) b.idle = rand(1, 3);
     }
   }
+  function botAir(b, dt) {
+    const a = b.air;
+    a.t += dt;
+    const k = Math.min(1, a.t / 0.8);
+    b.y = 4 * 1.7 * k * (1 - k);
+    if (a.dash) {
+      const sp = 11 * (1 - 0.4 * k);
+      b.x += a.dx * sp * dt; b.z += a.dz * sp * dt;
+      resolve(b, 0.6);
+    }
+    b.spd = a.dash ? 8 : 0;
+    if (k >= 1) { b.air = null; b.y = 0; b.jcd = rand(1, 2.5); }
+  }
   function updateBot(b, dt, attract) {
+    if (b.air) { botAir(b, dt); return; }
+    if (b.jcd > 0) b.jcd -= dt;
     let dx = 0, dz = 0, speed = 0;
     if (b.tag) {
       let tgt = null, bd = 1e9;
@@ -1382,6 +1784,10 @@ h2 { margin: 0; font: 400 clamp(34px, 9vw, 56px)/1 var(--display); text-transfor
       v = speed * Math.max(0.25, Math.cos(diff));
       b.x += Math.sin(b.h) * v * dt;
       b.z += Math.cos(b.h) * v * dt;
+    }
+    if (v > 2 && b.jcd <= 0) {
+      const rate = speed === SPD.tag ? 0.7 : speed === SPD.flee ? 0.9 : 0.06;
+      if (Math.random() < rate * dt) b.air = { t: 0, dash: Math.random() < 0.75, dx: Math.sin(b.h), dz: Math.cos(b.h) };
     }
     b.spd += (v - b.spd) * Math.min(1, dt * 8);
     resolve(b, 0.6);
@@ -1439,7 +1845,7 @@ h2 { margin: 0; font: 400 clamp(34px, 9vw, 56px)/1 var(--display); text-transfor
   // ---------- Событие: тишина ----------
   const ev = { phase: 'none', t: 0, at: 60, done: false, snap: [] };
   const viewEl = $('view');
-  function scheduleEvent() { ev.phase = 'none'; ev.t = 0; ev.done = false; ev.at = rand(25, 120); ev.snap = []; }
+  function scheduleEvent() { ev.phase = 'none'; ev.t = 0; ev.done = false; ev.at = rand(25, 240); ev.snap = []; }
   function setFaces(m, blank) {
     m.facePatch.visible = !blank; m.eyeL.visible = !blank; m.eyeR.visible = !blank;
     m.faceBox.visible = blank;
@@ -1452,7 +1858,7 @@ h2 { margin: 0; font: 400 clamp(34px, 9vw, 56px)/1 var(--display); text-transfor
   function startEvent() {
     ev.phase = 'watch'; ev.t = 0;
     ev.snap = bots.map((b) => ({ x: b.x, z: b.z, h: b.h }));
-    for (const b of bots) { b.spd = 0; setFaces(b, true); }
+    for (const b of bots) { b.spd = 0; b.air = null; b.y = 0; setFaces(b, true); }
     viewEl.classList.add('gray');
     beep(55, 35, 2, 'sawtooth', 0.09);
   }
@@ -1495,7 +1901,7 @@ h2 { margin: 0; font: 400 clamp(34px, 9vw, 56px)/1 var(--display); text-transfor
       if (field && ev.phase === 'none') timeLeft -= dt;
       movePlayer(dt);
       if (field && ev.phase === 'none' && !ev.done && ROUND - timeLeft >= ev.at) {
-        if (player.tag) ev.done = true; else startEvent();
+        startEvent();
       }
     }
     if (play && field) noteLogic(dt);
@@ -1556,14 +1962,15 @@ h2 { margin: 0; font: 400 clamp(34px, 9vw, 56px)/1 var(--display); text-transfor
       const amp = Math.min(1, b.spd / 5) * 0.9, sw = Math.sin(b.phase) * amp;
       if (ev.phase === 'chase') { b.armL.rotation.x = -1.5; b.armR.rotation.x = -1.5; }
       else { b.armL.rotation.x = -sw * 0.8; b.armR.rotation.x = sw * 0.8; }
-      b.rig.position.y = -0.42 + Math.abs(Math.sin(b.phase)) * 0.09 * amp;
+      b.rig.position.y = -0.42 + Math.abs(Math.sin(b.phase)) * 0.09 * amp + (b.y || 0);
       b.root.position.set(b.x, 0, b.z);
       b.root.rotation.y = b.h;
     }
 
     // HUD
     if (play) {
-      el.timer.textContent = fmt(timeLeft);
+      el.timer.textContent = world === 'kinder' ? 'NO EXIT' : fmt(timeLeft);
+      el.timer.classList.toggle('noexit', world === 'kinder');
       for (const k of keyEls) k.el.classList.toggle('down', !!keys[k.code]);
       let nd = 1e9;
       if (world === 'field' && ev.phase === 'none' && !player.tag) {
