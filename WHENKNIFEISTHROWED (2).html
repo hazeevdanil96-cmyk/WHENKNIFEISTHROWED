@@ -1,0 +1,1614 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>WHENKNIFEISTHROWED</title>
+<meta name="claude:search" content="Браузерная 3D-игра от первого лица про обезьян. Ты синяя обезьяна на огромном поле с высокой травой по краям, боты такие же синие, а белый таггер с красными надписями заражает всех, до кого дотронется. Джойстик на телефоне и планшете, WASD на компьютере. Похожа на пятнашки и Gorilla Tag.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+:root {
+  /* Layout: full-bleed first-person view; HUD hugs the screen edges, menus sit centred over a dimmed field. */
+  --ink: #0a1410;
+  --paper: #f5f4ef;
+  --blue: #3a78ee;
+  --blue-soft: #aac9ff;
+  --tag: #e3231c;
+  --veil: rgba(10, 20, 16, 0.72);
+  --display: 'Anton', 'Impact', 'Arial Narrow', sans-serif;
+  --body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+html { box-sizing: border-box; height: 100%; background: var(--ink); }
+*, *::before, *::after { box-sizing: inherit; }
+body {
+  margin: 0; height: 100%; background: var(--ink); color: var(--paper);
+  font-family: var(--body); font-size: 16px; overflow: hidden;
+  touch-action: none; user-select: none; -webkit-user-select: none;
+  -webkit-touch-callout: none; overscroll-behavior: none;
+}
+#app { position: relative; width: 100%; height: 100%; overflow: hidden; }
+#stage { position: absolute; inset: 0; }
+#view { width: 100%; height: 100%; display: block; transition: filter 0.6s; }
+#view.gray { filter: grayscale(1) contrast(1.12) brightness(0.86); }
+#lookZone { position: absolute; inset: 0; z-index: 1; touch-action: none; }
+#danger {
+  position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: 0;
+  background: radial-gradient(ellipse at center, rgba(227, 35, 28, 0) 45%, rgba(227, 35, 28, 0.75) 100%);
+}
+#flash {
+  position: absolute; inset: 0; z-index: 4; pointer-events: none; opacity: 0;
+  background: radial-gradient(circle, rgba(245, 244, 239, 0.96), rgba(227, 35, 28, 0.85));
+}
+#flash.go { animation: flash 0.9s ease-out; }
+@keyframes flash { from { opacity: 0.95; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #flash.go { animation: none; opacity: 0; } }
+
+#stickBase {
+  position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); bottom: 24px;
+  width: 120px; height: 120px; border-radius: 50%; z-index: 3; pointer-events: none;
+  border: 2px solid rgba(245, 244, 239, 0.55); background: rgba(10, 20, 16, 0.28); opacity: 0.55;
+}
+#stickBase.on { opacity: 0.95; }
+#stickKnob {
+  position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px 0 0 -26px;
+  border-radius: 50%; background: rgba(245, 244, 239, 0.88);
+}
+
+#hud {
+  position: absolute; inset: 0; z-index: 3; pointer-events: none; padding-block: 12px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; justify-content: center; align-items: flex-start;
+}
+#timer {
+  font: 400 36px/1 var(--display); letter-spacing: 0.04em; text-shadow: 0 2px 0 rgba(10, 20, 16, 0.55);
+  font-variant-numeric: tabular-nums; padding-top: 2px;
+}
+
+.screen {
+  position: absolute; inset: 0; z-index: 6; display: flex; overflow-y: auto; touch-action: pan-y;
+  padding-block: 24px; padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  background: linear-gradient(180deg, rgba(10, 20, 16, 0.5), rgba(10, 20, 16, 0.88));
+}
+.panel { width: 100%; max-width: 640px; margin: auto; display: flex; flex-direction: column; gap: 18px; align-items: flex-start; }
+.eyebrow { font: 500 12px/1.4 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--blue-soft); margin: 0; }
+h1 {
+  margin: 0; font: 400 min(10.5vw, 76px)/0.98 var(--display); text-transform: uppercase; letter-spacing: 0.01em;
+  overflow-wrap: anywhere; text-wrap: balance;
+  text-shadow: 2px 0 0 var(--tag), -2px 0 0 rgba(58, 120, 238, 0.85);
+}
+h2 { margin: 0; font: 400 clamp(34px, 9vw, 56px)/1 var(--display); text-transform: uppercase; overflow-wrap: anywhere; }
+.lede { margin: 0; max-width: 46ch; line-height: 1.5; color: var(--paper); }
+.ctrl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 14px; margin: 0; max-width: 52ch; }
+.ctrl dt { font: 600 12px/1.5 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--blue-soft); }
+.ctrl dd { margin: 0; font-size: 14px; line-height: 1.5; }
+.ctrl[hidden] { display: none; }
+.btn {
+  font: 400 26px/1 var(--display); letter-spacing: 0.06em; text-transform: uppercase; background: var(--blue);
+  color: #fff; border: 0; padding: 16px 30px; min-height: 56px; border-radius: 4px; cursor: pointer; touch-action: manipulation;
+}
+.btn:hover { background: #4b86f5; }
+.btn:focus-visible { outline: 3px solid var(--paper); outline-offset: 3px; }
+#keypad {
+  position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); bottom: 24px; pointer-events: none;
+  display: grid; grid-template-columns: repeat(3, 44px); gap: 6px;
+}
+.key {
+  display: flex; align-items: center; justify-content: center; height: 44px; border-radius: 6px;
+  border: 2px solid rgba(245, 244, 239, 0.55); background: rgba(10, 20, 16, 0.4); color: var(--paper);
+  font: 600 16px/1 var(--mono); transition: background 0.06s, color 0.06s;
+}
+.key.down { background: var(--paper); color: var(--ink); }
+.key.wide { grid-column: 1 / -1; font-size: 13px; letter-spacing: 0.04em; }
+#jumpBtn {
+  position: absolute; right: max(16px, env(safe-area-inset-right, 0px)); bottom: 36px; width: 88px; height: 88px;
+  border-radius: 50%; pointer-events: auto; touch-action: none; cursor: pointer;
+  border: 2px solid rgba(245, 244, 239, 0.7); background: rgba(58, 120, 238, 0.55); color: #fff;
+  font: 400 17px/1 var(--display); letter-spacing: 0.06em; text-transform: uppercase;
+}
+#jumpBtn:active { background: rgba(58, 120, 238, 0.95); }
+#stickBase.floaty:not(.on) { opacity: 0; }
+#whisper {
+  position: absolute; left: 50%; top: 36%; transform: translateX(-50%); z-index: 5; width: min(88%, 520px);
+  text-align: center; pointer-events: none; font: 400 clamp(26px, 6.5vw, 46px)/1.12 var(--display);
+  text-transform: uppercase; color: #e3231c; text-shadow: 0 0 18px rgba(0, 0, 0, 0.95), 0 2px 0 #000;
+  animation: shake 0.14s infinite steps(2);
+}
+@keyframes shake { 0% { transform: translate(-50%, 0); } 50% { transform: translate(calc(-50% + 1px), 1px); } }
+@media (prefers-reduced-motion: reduce) { #whisper { animation: none; } }
+@media (max-height: 520px) {
+  .screen { padding-block: 12px; }
+  .panel { gap: 10px; }
+  h1 { font-size: min(10.5vw, 52px); }
+  h2 { font-size: 38px; }
+  .lede { font-size: 14px; line-height: 1.4; }
+  .btn { font-size: 22px; padding: 12px 24px; min-height: 48px; }
+}
+</style>
+
+<div id="app">
+  <div id="stage"><canvas id="view"></canvas></div>
+  <div id="lookZone"></div>
+  <div id="danger"></div>
+  <div id="flash"></div>
+  <div id="stickBase" hidden><div id="stickKnob"></div></div>
+
+  <div id="hud" hidden>
+    <div id="timer">3:00</div>
+    <div id="keypad" hidden>
+      <span class="key" data-k="KeyW" style="grid-column:2;grid-row:1">W</span>
+      <span class="key" data-k="KeyA" style="grid-column:1;grid-row:2">A</span><span class="key" data-k="KeyS" style="grid-column:2;grid-row:2">S</span><span class="key" data-k="KeyD" style="grid-column:3;grid-row:2">D</span>
+      <span class="key wide" id="keyJump" data-i="keyJump" data-k="Space" style="grid-row:3">Пробел: прыжок</span>
+    </div>
+    <button id="jumpBtn" data-i="jump" type="button" hidden>Прыжок</button>
+  </div>
+
+  <div id="whisper" data-i="whisper" hidden></div>
+
+  <div id="menu" class="screen">
+    <div class="panel">
+      <p class="eyebrow" data-i="eyebrow">Поле 600 × 600 м · 20 обезьян · 1 таггер</p>
+      <h1>WHENKNIFEISTHROWED</h1>
+      <p class="lede" data-i="lede">Ты синяя обезьяна на огромном поле. Белый таггер с красными надписями превращает каждого, до кого дотронется, в такого же таггера. Продержись три минуты. Высокая трава по краям карты — стена, через неё не пройти.</p>
+      <dl class="ctrl" id="ctrlTouch">
+        <dt data-i="tTouch">Телефон</dt><dd data-i="dTouch">Левый палец двигает обезьяну, правый поворачивает голову. Кнопка справа внизу — прыжок.</dd>
+      </dl>
+      <dl class="ctrl" id="ctrlMouse">
+        <dt data-i="tKeys">Клавиши</dt><dd data-i="dKeys">W A S D — идти, стрелки — повернуть голову, пробел — прыжок. С места прыгаешь вверх, на ходу прыгаешь с рывком. В воздухе двигаться нельзя.</dd>
+        <dt data-i="tMouse">Мышь</dt><dd data-i="dMouse">Клик по полю захватывает курсор (Esc отпускает). Если не захватился, смотри перетаскиванием.</dd>
+      </dl>
+      <button class="btn" id="playBtn" data-i="play" type="button">Играть</button>
+    </div>
+  </div>
+
+  <div id="end" class="screen" hidden>
+    <div class="panel">
+      <p class="eyebrow" id="endEyebrow">Итог</p>
+      <h2 id="endTitle">Игра окончена</h2>
+      <p class="lede" id="endText"></p>
+      <button class="btn" id="againBtn" data-i="again" type="button">Играть снова</button>
+    </div>
+  </div>
+
+  <div id="blocked" class="screen" hidden>
+    <div class="panel">
+      <p class="eyebrow">WHENKNIFEISTHROWED</p>
+      <h2 id="blockedTitle">Недоступно на вашем устройстве</h2>
+      <p class="lede" id="blockedText"></p>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const mm = (q) => { try { return window.matchMedia(q).matches; } catch (e) { return false; } };
+
+  // ---------- Язык по региону устройства ----------
+  const T = {};
+  T.ru = {
+    eyebrow: 'Поле 600 × 600 м · 20 обезьян · 1 таггер',
+    lede: 'Ты синяя обезьяна на огромном поле. Белый таггер с красными надписями превращает каждого, до кого дотронется, в такого же таггера. Продержись три минуты. Высокая трава по краям карты — стена, через неё не пройти.',
+    tTouch: 'Телефон', dTouch: 'Левый палец двигает обезьяну, правый поворачивает голову. Кнопка справа внизу — прыжок.',
+    tKeys: 'Клавиши', dKeys: 'W A S D — идти, стрелки — повернуть голову, пробел — прыжок. С места прыгаешь вверх, на ходу прыгаешь с рывком. В воздухе двигаться нельзя.',
+    tMouse: 'Мышь', dMouse: 'Клик по полю захватывает курсор (Esc отпускает). Если не захватился, смотри перетаскиванием.',
+    play: 'Играть', again: 'Играть снова', keyJump: 'Пробел: прыжок', jump: 'Прыжок',
+    whisper: 'Не двигайся. Не шуми. Оно рядом.',
+    endAllEy: 'Конец раунда', endAllT: 'Всё поле белое', endAllA: 'Ты заразил {n} и закончил за {t}.', endAllB: 'Таггеры добрались до всех за {t}.',
+    winEy: 'Победа', winT: 'Ты выжил', winX: 'Три минуты прошли, а ты всё ещё синий. Синих на поле: {n}.',
+    loseEy: 'Время вышло', loseT: 'Не успел', loseX: 'Ты заразил {n}. Синих осталось: {n2}.',
+    noDevT: 'Недоступно на вашем устройстве', noDevX: 'WHENKNIFEISTHROWED работает на телефоне, планшете и компьютере с клавиатурой.',
+    noLoadT: 'Игра не загрузилась', noLoadX: 'Не получилось загрузить 3D-движок. Проверь соединение и открой страницу ещё раз.',
+    noGlX: 'Это устройство или браузер не поддерживает 3D-графику (WebGL).'
+  };
+  T.en = {
+    eyebrow: 'Field 600 × 600 m · 20 monkeys · 1 tagger',
+    lede: 'You are a blue monkey in a huge field. The white tagger with red scribbles turns everyone it touches into another tagger. Survive three minutes. The tall grass along the edges is a wall you cannot pass.',
+    tTouch: 'Phone', dTouch: 'Left thumb moves, right thumb turns your head. The button at the bottom right jumps.',
+    tKeys: 'Keys', dKeys: 'W A S D to move, arrow keys to turn your head, Space to jump. Standing still you jump straight up, while moving you jump with a dash. You cannot move in the air.',
+    tMouse: 'Mouse', dMouse: 'Click the field to capture the cursor (Esc releases it). If it does not capture, drag to look around.',
+    play: 'Play', again: 'Play again', keyJump: 'Space: jump', jump: 'Jump',
+    whisper: 'Don’t move. Don’t make a sound. It is near.',
+    endAllEy: 'Round over', endAllT: 'The whole field is white', endAllA: 'You tagged {n} and finished in {t}.', endAllB: 'The taggers got everyone in {t}.',
+    winEy: 'Victory', winT: 'You survived', winX: 'Three minutes passed and you are still blue. Blue monkeys left: {n}.',
+    loseEy: 'Time is up', loseT: 'Too slow', loseX: 'You tagged {n}. Blue monkeys left: {n2}.',
+    noDevT: 'Not available on your device', noDevX: 'WHENKNIFEISTHROWED runs on phones, tablets and computers with a keyboard.',
+    noLoadT: 'The game failed to load', noLoadX: 'The 3D engine could not be loaded. Check your connection and reload the page.',
+    noGlX: 'This device or browser does not support 3D graphics (WebGL).'
+  };
+  T.uk = {
+    eyebrow: 'Поле 600 × 600 м · 20 мавп · 1 таггер',
+    lede: 'Ти синя мавпа на величезному полі. Білий таггер із червоними написами перетворює кожного, кого торкнеться, на такого ж таггера. Протримайся три хвилини. Висока трава по краях карти — стіна, крізь неї не пройти.',
+    tTouch: 'Телефон', dTouch: 'Лівий палець рухає мавпу, правий повертає голову. Кнопка праворуч унизу — стрибок.',
+    tKeys: 'Клавіші', dKeys: 'W A S D — іти, стрілки — повернути голову, пробіл — стрибок. З місця стрибаєш угору, на ходу стрибаєш із ривком. У повітрі рухатися не можна.',
+    tMouse: 'Миша', dMouse: 'Клік по полю захоплює курсор (Esc відпускає). Якщо не захопився, дивись перетягуванням.',
+    play: 'Грати', again: 'Грати знову', keyJump: 'Пробіл: стрибок', jump: 'Стрибок',
+    whisper: 'Не рухайся. Не шуми. Воно поруч.',
+    endAllEy: 'Кінець раунду', endAllT: 'Усе поле біле', endAllA: 'Ти заразив {n} і закінчив за {t}.', endAllB: 'Таггери дісталися до всіх за {t}.',
+    winEy: 'Перемога', winT: 'Ти вижив', winX: 'Три хвилини минули, а ти все ще синій. Синіх на полі: {n}.',
+    loseEy: 'Час вийшов', loseT: 'Не встиг', loseX: 'Ти заразив {n}. Синіх лишилося: {n2}.',
+    noDevT: 'Недоступно на вашому пристрої', noDevX: 'WHENKNIFEISTHROWED працює на телефоні, планшеті та комп’ютері з клавіатурою.',
+    noLoadT: 'Гра не завантажилась', noLoadX: 'Не вдалося завантажити 3D-рушій. Перевір з’єднання й відкрий сторінку ще раз.',
+    noGlX: 'Цей пристрій або браузер не підтримує 3D-графіку (WebGL).'
+  };
+  T.es = {
+    eyebrow: 'Campo de 600 × 600 m · 20 monos · 1 tagger',
+    lede: 'Eres un mono azul en un campo enorme. El tagger blanco con garabatos rojos convierte en tagger a todo el que toca. Aguanta tres minutos. La hierba alta de los bordes del mapa es un muro que no se puede cruzar.',
+    tTouch: 'Móvil', dTouch: 'El pulgar izquierdo mueve al mono y el derecho gira la cabeza. El botón de abajo a la derecha salta.',
+    tKeys: 'Teclas', dKeys: 'W A S D para moverte, flechas para girar la cabeza, espacio para saltar. Quieto saltas hacia arriba y en movimiento saltas con impulso. En el aire no puedes moverte.',
+    tMouse: 'Ratón', dMouse: 'Haz clic en el campo para capturar el cursor (Esc lo suelta). Si no se captura, arrastra para mirar.',
+    play: 'Jugar', again: 'Jugar otra vez', keyJump: 'Espacio: saltar', jump: 'Saltar',
+    whisper: 'No te muevas. No hagas ruido. Está cerca.',
+    endAllEy: 'Fin de la ronda', endAllT: 'Todo el campo es blanco', endAllA: 'Contagiaste a {n} y terminaste en {t}.', endAllB: 'Los taggers llegaron a todos en {t}.',
+    winEy: 'Victoria', winT: 'Sobreviviste', winX: 'Pasaron tres minutos y sigues siendo azul. Monos azules en el campo: {n}.',
+    loseEy: 'Se acabó el tiempo', loseT: 'No llegaste', loseX: 'Contagiaste a {n}. Monos azules restantes: {n2}.',
+    noDevT: 'No disponible en tu dispositivo', noDevX: 'WHENKNIFEISTHROWED funciona en móviles, tabletas y ordenadores con teclado.',
+    noLoadT: 'El juego no se cargó', noLoadX: 'No se pudo cargar el motor 3D. Revisa tu conexión y abre la página de nuevo.',
+    noGlX: 'Este dispositivo o navegador no admite gráficos 3D (WebGL).'
+  };
+  T.de = {
+    eyebrow: 'Feld 600 × 600 m · 20 Affen · 1 Tagger',
+    lede: 'Du bist ein blauer Affe auf einem riesigen Feld. Der weiße Tagger mit roten Kritzeleien macht jeden, den er berührt, zu einem weiteren Tagger. Überlebe drei Minuten. Das hohe Gras am Kartenrand ist eine Wand, durch die man nicht kommt.',
+    tTouch: 'Handy', dTouch: 'Der linke Daumen bewegt den Affen, der rechte dreht den Kopf. Die Taste unten rechts ist der Sprung.',
+    tKeys: 'Tasten', dKeys: 'W A S D zum Gehen, Pfeiltasten zum Drehen des Kopfes, Leertaste zum Springen. Im Stand springst du hoch, in Bewegung springst du mit Dash. In der Luft kannst du dich nicht bewegen.',
+    tMouse: 'Maus', dMouse: 'Klick aufs Feld fängt den Mauszeiger ein (Esc gibt ihn frei). Falls das nicht klappt, schaust du per Ziehen.',
+    play: 'Spielen', again: 'Nochmal spielen', keyJump: 'Leertaste: Sprung', jump: 'Sprung',
+    whisper: 'Beweg dich nicht. Mach keinen Lärm. Es ist ganz nah.',
+    endAllEy: 'Rundenende', endAllT: 'Das ganze Feld ist weiß', endAllA: 'Du hast {n} angesteckt und warst nach {t} fertig.', endAllB: 'Die Tagger haben alle in {t} erwischt.',
+    winEy: 'Sieg', winT: 'Du hast überlebt', winX: 'Drei Minuten sind um und du bist noch blau. Blaue Affen auf dem Feld: {n}.',
+    loseEy: 'Zeit abgelaufen', loseT: 'Zu langsam', loseX: 'Du hast {n} angesteckt. Blaue Affen übrig: {n2}.',
+    noDevT: 'Auf deinem Gerät nicht verfügbar', noDevX: 'WHENKNIFEISTHROWED läuft auf Handys, Tablets und Computern mit Tastatur.',
+    noLoadT: 'Das Spiel konnte nicht geladen werden', noLoadX: 'Die 3D-Engine konnte nicht geladen werden. Prüfe deine Verbindung und lade die Seite neu.',
+    noGlX: 'Dieses Gerät oder dieser Browser unterstützt keine 3D-Grafik (WebGL).'
+  };
+  T.fr = {
+    eyebrow: 'Terrain 600 × 600 m · 20 singes · 1 tagger',
+    lede: 'Tu es un singe bleu dans un immense champ. Le tagger blanc aux gribouillis rouges transforme en tagger tous ceux qu’il touche. Tiens trois minutes. Les hautes herbes au bord de la carte forment un mur infranchissable.',
+    tTouch: 'Téléphone', dTouch: 'Le pouce gauche déplace le singe, le droit tourne la tête. Le bouton en bas à droite fait sauter.',
+    tKeys: 'Touches', dKeys: 'W A S D pour avancer, flèches pour tourner la tête, espace pour sauter. À l’arrêt tu sautes en hauteur, en marchant tu sautes avec une impulsion. Impossible de bouger en l’air.',
+    tMouse: 'Souris', dMouse: 'Clique sur le terrain pour capturer le curseur (Échap le libère). S’il n’est pas capturé, regarde en faisant glisser.',
+    play: 'Jouer', again: 'Rejouer', keyJump: 'Espace : saut', jump: 'Saut',
+    whisper: 'Ne bouge pas. Ne fais pas de bruit. Il est tout près.',
+    endAllEy: 'Fin de la manche', endAllT: 'Tout le terrain est blanc', endAllA: 'Tu en as contaminé {n} et tu as fini en {t}.', endAllB: 'Les taggers les ont tous eus en {t}.',
+    winEy: 'Victoire', winT: 'Tu as survécu', winX: 'Trois minutes ont passé et tu es toujours bleu. Singes bleus restants : {n}.',
+    loseEy: 'Temps écoulé', loseT: 'Trop lent', loseX: 'Tu en as contaminé {n}. Singes bleus restants : {n2}.',
+    noDevT: 'Indisponible sur votre appareil', noDevX: 'WHENKNIFEISTHROWED fonctionne sur téléphone, tablette et ordinateur avec clavier.',
+    noLoadT: 'Le jeu ne s’est pas chargé', noLoadX: 'Le moteur 3D n’a pas pu être chargé. Vérifie ta connexion et recharge la page.',
+    noGlX: 'Cet appareil ou ce navigateur ne gère pas la 3D (WebGL).'
+  };
+  T.pt = {
+    eyebrow: 'Campo de 600 × 600 m · 20 macacos · 1 tagger',
+    lede: 'Você é um macaco azul num campo enorme. O tagger branco com rabiscos vermelhos transforma em tagger quem ele tocar. Aguente três minutos. A grama alta nas bordas do mapa é uma parede que não dá para atravessar.',
+    tTouch: 'Celular', dTouch: 'O polegar esquerdo move o macaco e o direito gira a cabeça. O botão no canto inferior direito pula.',
+    tKeys: 'Teclas', dKeys: 'W A S D para andar, setas para girar a cabeça, espaço para pular. Parado você pula para cima e andando pula com impulso. No ar você não pode se mover.',
+    tMouse: 'Mouse', dMouse: 'Clique no campo para capturar o cursor (Esc solta). Se não capturar, arraste para olhar.',
+    play: 'Jogar', again: 'Jogar de novo', keyJump: 'Espaço: pular', jump: 'Pular',
+    whisper: 'Não se mexa. Não faça barulho. Está perto.',
+    endAllEy: 'Fim da rodada', endAllT: 'O campo todo ficou branco', endAllA: 'Você contaminou {n} e terminou em {t}.', endAllB: 'Os taggers pegaram todo mundo em {t}.',
+    winEy: 'Vitória', winT: 'Você sobreviveu', winX: 'Passaram três minutos e você ainda é azul. Macacos azuis no campo: {n}.',
+    loseEy: 'Tempo esgotado', loseT: 'Não deu tempo', loseX: 'Você contaminou {n}. Macacos azuis restantes: {n2}.',
+    noDevT: 'Indisponível no seu dispositivo', noDevX: 'WHENKNIFEISTHROWED funciona em celulares, tablets e computadores com teclado.',
+    noLoadT: 'O jogo não carregou', noLoadX: 'Não foi possível carregar o motor 3D. Verifique a conexão e abra a página de novo.',
+    noGlX: 'Este dispositivo ou navegador não suporta gráficos 3D (WebGL).'
+  };
+  T.tr = {
+    eyebrow: '600 × 600 m alan · 20 maymun · 1 tagger',
+    lede: 'Kocaman bir alanda mavi bir maymunsun. Kırmızı karalamalı beyaz tagger, dokunduğu herkesi kendisi gibi tagger yapar. Üç dakika dayan. Haritanın kenarlarındaki uzun otlar geçilemeyen bir duvardır.',
+    tTouch: 'Telefon', dTouch: 'Sol parmak maymunu hareket ettirir, sağ parmak başı çevirir. Sağ alttaki düğme zıplatır.',
+    tKeys: 'Tuşlar', dKeys: 'W A S D ile yürü, ok tuşlarıyla başı çevir, boşluk ile zıpla. Dururken yukarı zıplarsın, yürürken atılarak zıplarsın. Havadayken hareket edemezsin.',
+    tMouse: 'Fare', dMouse: 'İmleci yakalamak için alana tıkla (Esc bırakır). Yakalanmazsa sürükleyerek bak.',
+    play: 'Oyna', again: 'Tekrar oyna', keyJump: 'Boşluk: zıpla', jump: 'Zıpla',
+    whisper: 'Kıpırdama. Ses çıkarma. O çok yakında.',
+    endAllEy: 'Tur bitti', endAllT: 'Bütün alan beyaz', endAllA: '{n} kişiyi bulaştırdın ve {t} içinde bitirdin.', endAllB: 'Taggerlar herkese {t} içinde ulaştı.',
+    winEy: 'Zafer', winT: 'Hayatta kaldın', winX: 'Üç dakika geçti ve hâlâ mavisin. Alandaki mavi maymun sayısı: {n}.',
+    loseEy: 'Süre doldu', loseT: 'Yetişemedin', loseX: '{n} kişiyi bulaştırdın. Kalan mavi maymun: {n2}.',
+    noDevT: 'Cihazınızda kullanılamıyor', noDevX: 'WHENKNIFEISTHROWED telefon, tablet ve klavyeli bilgisayarlarda çalışır.',
+    noLoadT: 'Oyun yüklenemedi', noLoadX: '3D motoru yüklenemedi. Bağlantını kontrol et ve sayfayı yeniden aç.',
+    noGlX: 'Bu cihaz veya tarayıcı 3D grafiği (WebGL) desteklemiyor.'
+  };
+  T.zh = {
+    eyebrow: '600 × 600 米的场地 · 20 只猴子 · 1 个抓人者',
+    lede: '你是一只在广阔场地上的蓝色猴子。带红色涂鸦的白色抓人者会把碰到的每个人变成抓人者。坚持三分钟。地图边缘的高草是一堵无法穿过的墙。',
+    tTouch: '手机', dTouch: '左手指移动猴子，右手指转头。右下角按钮是跳跃。',
+    tKeys: '按键', dKeys: 'W A S D 移动，方向键转头，空格跳跃。站着跳是原地起跳，移动时跳是带冲刺的跳跃。在空中无法移动。',
+    tMouse: '鼠标', dMouse: '点击场地捕获光标（按 Esc 释放）。如果没有捕获，可以拖动来转头。',
+    play: '开始', again: '再玩一次', keyJump: '空格：跳跃', jump: '跳跃',
+    whisper: '别动。别出声。它就在附近。',
+    endAllEy: '本轮结束', endAllT: '整个场地都变白了', endAllA: '你感染了 {n} 个，用时 {t}。', endAllB: '抓人者用 {t} 抓到了所有人。',
+    winEy: '胜利', winT: '你活下来了', winX: '三分钟过去了，你还是蓝色。场上剩余蓝猴：{n}。',
+    loseEy: '时间到', loseT: '没来得及', loseX: '你感染了 {n} 个。剩余蓝猴：{n2}。',
+    noDevT: '您的设备不支持', noDevX: 'WHENKNIFEISTHROWED 可在手机、平板和带键盘的电脑上运行。',
+    noLoadT: '游戏未能加载', noLoadX: '无法加载 3D 引擎。请检查网络并重新打开页面。',
+    noGlX: '此设备或浏览器不支持 3D 图形（WebGL）。'
+  };
+  T.ja = {
+    eyebrow: '600 × 600 m のフィールド · サル20匹 · 鬼1匹',
+    lede: 'あなたは広いフィールドにいる青いサル。赤い落書きだらけの白い鬼は、触れた相手を同じ鬼に変えます。3分間生き延びよう。マップの端の高い草は通り抜けられない壁です。',
+    tTouch: 'スマホ', dTouch: '左の指でサルを動かし、右の指で頭の向きを変えます。右下のボタンでジャンプ。',
+    tKeys: 'キー', dKeys: 'W A S D で移動、矢印キーで頭を回し、スペースでジャンプ。止まっていれば真上に、移動中はダッシュ付きでジャンプします。空中では動けません。',
+    tMouse: 'マウス', dMouse: 'フィールドをクリックするとカーソルを固定します（Esc で解除）。固定されない場合はドラッグで見回します。',
+    play: 'プレイ', again: 'もう一度', keyJump: 'スペース：ジャンプ', jump: 'ジャンプ',
+    whisper: '動くな。音を立てるな。すぐそばにいる。',
+    endAllEy: 'ラウンド終了', endAllT: 'フィールドが真っ白に', endAllA: '{n}匹を感染させ、{t} で終了しました。', endAllB: '鬼は {t} で全員に追いつきました。',
+    winEy: '勝利', winT: '生き延びた', winX: '3分が過ぎてもまだ青いままです。残りの青いサル：{n}匹。',
+    loseEy: 'タイムアップ', loseT: '間に合わなかった', loseX: '{n}匹を感染させました。残りの青いサル：{n2}匹。',
+    noDevT: 'お使いの端末では利用できません', noDevX: 'WHENKNIFEISTHROWED はスマホ、タブレット、キーボード付きのパソコンで動作します。',
+    noLoadT: 'ゲームを読み込めませんでした', noLoadX: '3Dエンジンを読み込めませんでした。接続を確認してページを開き直してください。',
+    noGlX: 'この端末またはブラウザは3Dグラフィックス（WebGL）に対応していません。'
+  };
+  const LANG = (() => {
+    let l = '';
+    try { l = ((navigator.languages && navigator.languages[0]) || navigator.language || 'en'); } catch (e) { l = 'en'; }
+    l = String(l).toLowerCase().split(/[-_]/)[0];
+    if (l === 'be' || l === 'kk') l = 'ru';
+    return T[l] ? l : 'en';
+  })();
+  function t(k, v) {
+    let str = (T[LANG] && T[LANG][k]) || T.en[k] || k;
+    if (v) for (const x in v) str = str.split('{' + x + '}').join(v[x]);
+    return str;
+  }
+  try { document.documentElement.lang = LANG; } catch (e) { /* не критично */ }
+  document.querySelectorAll('[data-i]').forEach((n) => { n.textContent = t(n.getAttribute('data-i')); });
+
+  // ---------- Устройство ----------
+  const hasTouch = ((navigator.maxTouchPoints || 0) > 0 || ('ontouchstart' in window)) && mm('(any-pointer: coarse)');
+  const hasMouse = mm('(any-pointer: fine)') && mm('(any-hover: hover)');
+
+  function blockedScreen(title, text) {
+    $('blockedTitle').textContent = title;
+    $('blockedText').textContent = text;
+    $('blocked').hidden = false;
+    $('menu').hidden = true;
+    $('end').hidden = true;
+    $('hud').hidden = true;
+  }
+  if (!hasTouch && !hasMouse) {
+    blockedScreen(t('noDevT'), t('noDevX'));
+    return;
+  }
+  $('ctrlTouch').hidden = !hasTouch;
+  $('ctrlMouse').hidden = !hasMouse;
+  if (typeof THREE === 'undefined') {
+    blockedScreen(t('noLoadT'), t('noLoadX'));
+    return;
+  }
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: hasMouse });
+  } catch (e) {
+    blockedScreen(t('noDevT'), t('noGlX'));
+    return;
+  }
+
+  // ---------- Константы и утилиты ----------
+  const HALF = 300;            // половина карты, м
+  let PLAY = HALF - 46;
+  const NOTE = { x: -(HALF - 64), z: -(HALF - 64) };       // предел, до которого можно дойти
+  const BAND = 50;             // ширина полосы высокой травы
+  const N_BOTS = 20;
+  const ROUND = 180;           // секунд
+  const TAU = Math.PI * 2;
+  const SPD = { player: 9.6, tag: 8.9, flee: 8.5, walk: 3.2, tagWander: 5.2, rush: 13.5 };
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const angDiff = (a, b) => { let d = b - a; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; return d; };
+  const inGrass = (x, z) => HALF - Math.max(Math.abs(x), Math.abs(z)) < BAND * 0.75;
+
+  // ---------- Сцена ----------
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, hasMouse ? 2 : 1.5));
+  renderer.setClearColor(0xeed8bb);
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.Fog(0xeed8bb, 50, 360);
+  const camera = new THREE.PerspectiveCamera(72, 1, 0.1, 1500);
+  camera.rotation.order = 'YXZ';
+  scene.add(camera);
+
+  const stage = $('stage');
+  function resize() {
+    const w = Math.max(1, stage.clientWidth), h = Math.max(1, stage.clientHeight);
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.fov = w >= h ? 72 : Math.min(100, 72 + (1 - w / h) * 55);
+    camera.updateProjectionMatrix();
+  }
+  if (window.ResizeObserver) new ResizeObserver(resize).observe(stage);
+  window.addEventListener('resize', resize);
+  resize();
+
+  scene.add(new THREE.HemisphereLight(0xfff0dc, 0x5d7c3e, 0.95));
+  const sun = new THREE.DirectionalLight(0xffe2b8, 0.75);
+  sun.position.set(-80, 120, 60);
+  scene.add(sun);
+
+  // Небо
+  const skyGeo = new THREE.SphereGeometry(900, 24, 14);
+  {
+    const p = skyGeo.attributes.position, cols = [];
+    const top = new THREE.Color(0x5d97d4), hor = new THREE.Color(0xf3dcbc), c = new THREE.Color();
+    for (let i = 0; i < p.count; i++) {
+      const t = Math.pow(clamp(p.getY(i) / 900, 0, 1), 0.55);
+      c.copy(hor).lerp(top, t);
+      cols.push(c.r, c.g, c.b);
+    }
+    skyGeo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+  }
+  const sky = new THREE.Mesh(skyGeo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false }));
+  sky.renderOrder = -10;
+  const sunDisc = new THREE.Mesh(new THREE.SphereGeometry(34, 16, 12), new THREE.MeshBasicMaterial({ color: 0xfff4d6, fog: false }));
+  sunDisc.position.set(-420, 330, 560);
+  sky.add(sunDisc);
+  scene.add(sky);
+
+  // Земля
+  function groundTexture() {
+    const c = document.createElement('canvas');
+    c.width = c.height = 256;
+    const g = c.getContext('2d');
+    g.fillStyle = '#6c9f41';
+    g.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 3200; i++) {
+      const light = Math.random() < 0.5;
+      g.fillStyle = light ? 'rgba(160,200,90,0.35)' : 'rgba(40,90,30,0.30)';
+      g.fillRect(Math.random() * 256, Math.random() * 256, 1 + Math.random() * 3, 1 + Math.random() * 3);
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(160, 160);
+    return t;
+  }
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(2200, 2200), new THREE.MeshLambertMaterial({ map: groundTexture() }));
+  ground.rotation.x = -Math.PI / 2;
+  scene.add(ground);
+
+  // Трава
+  function bladeClump(n, radius, h, w, lean, botHex, topHex) {
+    const pos = [], col = [];
+    const bot = new THREE.Color(botHex), top = new THREE.Color(topHex);
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * TAU, r = Math.sqrt(Math.random()) * radius;
+      const bx = Math.cos(a) * r, bz = Math.sin(a) * r;
+      const ang = Math.random() * TAU, cx = Math.cos(ang), sx = Math.sin(ang);
+      const hh = h * rand(0.7, 1.15), ww = w * rand(0.7, 1.2);
+      const la = Math.random() * TAU, ll = lean * rand(0.3, 1);
+      const tx = bx + Math.cos(la) * ll, tz = bz + Math.sin(la) * ll;
+      pos.push(bx - cx * ww / 2, 0, bz - sx * ww / 2, bx + cx * ww / 2, 0, bz + sx * ww / 2, tx, hh, tz);
+      col.push(bot.r, bot.g, bot.b, bot.r, bot.g, bot.b, top.r, top.g, top.b);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    g.computeVertexNormals();
+    return g;
+  }
+  const dummy = new THREE.Object3D();
+
+  // Высокая трава по краям карты
+  {
+    const COUNT = 17000, E = HALF + 10;
+    const geo = bladeClump(8, 1.9, 5.2, 0.8, 1.1, 0x2c5a1c, 0xa7c24a);
+    const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+    const mesh = new THREE.InstancedMesh(geo, mat, COUNT);
+    let i = 0, guard = 0;
+    while (i < COUNT && guard++ < 600000) {
+      const x = rand(-E, E), z = rand(-E, E);
+      const d = HALF - Math.max(Math.abs(x), Math.abs(z));
+      if (d >= BAND) continue;
+      if (Math.hypot(x - NOTE.x, z - NOTE.z) < 7) continue;
+      const p = 0.8 + 0.2 * (1 - clamp((d + 10) / (BAND + 10), 0, 1));
+      if (Math.random() > p) continue;
+      const s = rand(0.85, 1.35);
+      dummy.position.set(x, 0, z);
+      dummy.rotation.set(0, Math.random() * TAU, 0);
+      dummy.scale.set(s, s, s);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i++, dummy.matrix);
+    }
+    mesh.count = i;
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.frustumCulled = false;
+    scene.add(mesh);
+  }
+
+  // Короткая трава по всему полю
+  {
+    const COUNT = 14000, R = HALF - BAND;
+    const geo = bladeClump(3, 0.5, 0.75, 0.22, 0.2, 0x3f7a2a, 0xb4d466);
+    const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+    const mesh = new THREE.InstancedMesh(geo, mat, COUNT);
+    for (let i = 0; i < COUNT; i++) {
+      const s = rand(0.8, 1.5);
+      dummy.position.set(rand(-R, R), 0, rand(-R, R));
+      dummy.rotation.set(0, Math.random() * TAU, 0);
+      dummy.scale.set(s, s, s);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.frustumCulled = false;
+    scene.add(mesh);
+  }
+
+  // Препятствий нет: стеной служит высокая трава
+  const fieldColliders = [];
+  let colliders = fieldColliders;
+
+  // Записка в углу карты
+  const noteTex = (() => {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 340;
+    const g = c.getContext('2d');
+    g.fillStyle = '#efe9d6'; g.fillRect(0, 0, 256, 340);
+    for (let i = 0; i < 260; i++) {
+      g.fillStyle = 'rgba(110,90,60,' + (0.03 + Math.random() * 0.06) + ')';
+      g.fillRect(Math.random() * 256, Math.random() * 340, 2 + Math.random() * 10, 1 + Math.random() * 3);
+    }
+    g.fillStyle = '#c4161c';
+    const lines = ['ОН ЗНАЕТ', 'ГДЕ ТЫ', 'НЕ ЧИТАЙ', 'WHEN KNIFE', 'IS THROWED', 'УЖЕ ПОЗДНО'];
+    lines.forEach((t, i) => {
+      g.save();
+      g.translate(24 + Math.random() * 14, 52 + i * 50);
+      g.rotate((Math.random() - 0.5) * 0.14);
+      g.font = (i % 2 ? 'italic 700 ' : '700 ') + (22 + Math.random() * 8) + 'px "Courier New", monospace';
+      g.fillText(t, 0, 0);
+      g.restore();
+    });
+    for (let i = 0; i < 6; i++) { const x = 20 + Math.random() * 216; g.fillRect(x, 300, 3, 20 + Math.random() * 30); }
+    return new THREE.CanvasTexture(c);
+  })();
+  const noteMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.46), new THREE.MeshBasicMaterial({ map: noteTex }));
+  noteMesh.rotation.x = -Math.PI / 2; noteMesh.rotation.z = 0.5;
+  noteMesh.position.set(NOTE.x, 0.06, NOTE.z);
+  scene.add(noteMesh);
+  const noteBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 16, 10, 1, true),
+    new THREE.MeshBasicMaterial({ color: 0xe3231c, transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false }));
+  noteBeam.position.set(NOTE.x, 8, NOTE.z);
+  scene.add(noteBeam);
+  let noteUsed = false, noteGo = false, noteAt = 40, noteBot = null, fieldSave = null;
+  const fieldObjs = scene.children.filter((o) => o !== camera);
+
+  // ---------- Обезьяны ----------
+  function zalgo(s) {
+    const marks = [];
+    for (let i = 0x300; i < 0x36f; i++) marks.push(String.fromCharCode(i));
+    let out = '';
+    for (const ch of s) {
+      out += ch;
+      const n = 1 + ((Math.random() * 4) | 0);
+      for (let i = 0; i < n; i++) out += marks[(Math.random() * marks.length) | 0];
+    }
+    return out;
+  }
+  function tagTexture() {
+    const S = 512;
+    const c = document.createElement('canvas');
+    c.width = c.height = S;
+    const g = c.getContext('2d');
+    g.fillStyle = '#f6f5f0';
+    g.fillRect(0, 0, S, S);
+    for (let i = 0; i < 700; i++) {
+      g.fillStyle = 'rgba(120,120,110,' + (0.04 + Math.random() * 0.06) + ')';
+      g.fillRect(Math.random() * S, Math.random() * S, 1 + Math.random() * 3, 1 + Math.random() * 2);
+    }
+    const phrases = ['ТЫ СЛЕДУЮЩИЙ', 'НЕ ОГЛЯДЫВАЙСЯ', 'WHEN KNIFE IS THROWED', 'ОН ВИДИТ ТЕБЯ', 'БЕГИ', 'ТЫ УЖЕ БЕЛЫЙ',
+      'ХАХАХАХА', 'КОГДА НОЖ БРОШЕН', 'тише', 'НЕ ТРОГАЙ', 'ЕЩЁ ОДИН', 'THEY WATCH', 'ОНО ВНУТРИ', 'Ж Ж Ж', 'x x x'];
+    const red = '#d8201a';
+    g.fillStyle = red;
+    g.strokeStyle = red;
+    for (let i = 0; i < 52; i++) {
+      g.save();
+      g.translate(Math.random() * S, Math.random() * S);
+      g.rotate((Math.random() - 0.5) * 1.7);
+      const size = 12 + Math.random() * 30;
+      const style = Math.random();
+      g.font = style < 0.5 ? '700 ' + size + 'px "Courier New", monospace'
+        : style < 0.8 ? 'italic ' + size + 'px "Comic Sans MS", cursive' : '900 ' + size + 'px Impact, sans-serif';
+      let txt = phrases[(Math.random() * phrases.length) | 0];
+      if (Math.random() < 0.3) txt = zalgo(txt);
+      g.globalAlpha = 0.65 + Math.random() * 0.35;
+      g.fillText(txt, 0, 0);
+      g.restore();
+    }
+    g.globalAlpha = 1;
+    for (let i = 0; i < 16; i++) {
+      g.lineWidth = 1 + Math.random() * 3;
+      g.beginPath();
+      let x = Math.random() * S, y = Math.random() * S;
+      g.moveTo(x, y);
+      for (let k = 0; k < 9; k++) {
+        x += (Math.random() - 0.5) * 120;
+        y += (Math.random() - 0.5) * 50;
+        g.lineTo(x, y);
+      }
+      g.stroke();
+    }
+    for (let i = 0; i < 14; i++) {
+      const x = Math.random() * S, y = Math.random() * S, len = 20 + Math.random() * 90;
+      g.fillRect(x, y, 3, len);
+      g.beginPath();
+      g.arc(x + 1.5, y + len, 3.5, 0, TAU);
+      g.fill();
+    }
+    g.lineWidth = 3;
+    for (let i = 0; i < 6; i++) {
+      const x = Math.random() * S, y = Math.random() * S;
+      g.beginPath();
+      g.arc(x, y, 14 + Math.random() * 10, 0, TAU);
+      g.moveTo(x - 9, y - 9); g.lineTo(x + 9, y + 9);
+      g.moveTo(x + 9, y - 9); g.lineTo(x - 9, y + 9);
+      g.stroke();
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    return tex;
+  }
+
+  const matTag = new THREE.MeshLambertMaterial({ map: tagTexture(), color: 0xffffff, emissive: 0x2e2e2e });
+  const MAT = {
+    blue: {
+      fur: new THREE.MeshLambertMaterial({ color: 0x2f6df0 }),
+      face: new THREE.MeshLambertMaterial({ color: 0xaac9ff }),
+      eye: new THREE.MeshBasicMaterial({ color: 0x07070c })
+    },
+    tag: { fur: matTag, face: matTag, eye: new THREE.MeshBasicMaterial({ color: 0xe3231c }) },
+    black: new THREE.MeshBasicMaterial({ color: 0x000000 }),
+    shadow: new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.3, depthWrite: false })
+  };
+  const tailCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 0.8, -0.38), new THREE.Vector3(0, 0.6, -0.75), new THREE.Vector3(0, 0.8, -1.05),
+    new THREE.Vector3(0, 1.3, -1.1), new THREE.Vector3(0, 1.6, -0.85)
+  ]);
+  const G = {
+    sph: new THREE.SphereGeometry(1, 14, 10),
+    cyl: new THREE.CylinderGeometry(1, 1, 1, 9, 1).translate(0, -0.5, 0),
+    tail: new THREE.TubeGeometry(tailCurve, 18, 0.055, 6, false),
+    box: new THREE.BoxGeometry(1, 1, 1),
+    shadow: new THREE.CircleGeometry(0.75, 14).rotateX(-Math.PI / 2)
+  };
+
+  function createMonkey() {
+    const root = new THREE.Group(), rig = new THREE.Group();
+    root.add(rig);
+    const parts = [];
+    const add = (parent, geo, kind, x, y, z, sx, sy, sz) => {
+      const m = new THREE.Mesh(geo, MAT.blue[kind]);
+      m.position.set(x, y, z);
+      m.scale.set(sx, sy, sz);
+      m.userData.kind = kind;
+      parent.add(m);
+      parts.push(m);
+      return m;
+    };
+    add(rig, G.sph, 'fur', 0, 1.05, 0, 0.46, 0.56, 0.4);
+    add(rig, G.sph, 'face', 0, 1.0, 0.22, 0.3, 0.42, 0.2);
+    add(rig, G.sph, 'fur', 0, 1.85, 0.04, 0.4, 0.38, 0.38);
+    const facePatch = add(rig, G.sph, 'face', 0, 1.81, 0.3, 0.27, 0.23, 0.14);
+    const eyeL = add(rig, G.sph, 'eye', -0.12, 1.92, 0.41, 0.055, 0.065, 0.04);
+    const eyeR = add(rig, G.sph, 'eye', 0.12, 1.92, 0.41, 0.055, 0.065, 0.04);
+    add(rig, G.sph, 'fur', -0.4, 1.92, 0, 0.14, 0.14, 0.07);
+    add(rig, G.sph, 'fur', 0.4, 1.92, 0, 0.14, 0.14, 0.07);
+    const arm = (x) => {
+      const p = new THREE.Group();
+      p.position.set(x, 1.45, 0);
+      add(p, G.cyl, 'fur', 0, 0, 0, 0.1, 0.95, 0.1);
+      add(p, G.sph, 'fur', 0, -0.95, 0, 0.135, 0.135, 0.135);
+      rig.add(p);
+      return p;
+    };
+    const armL = arm(-0.52), armR = arm(0.52);
+    add(rig, G.tail, 'fur', 0, 0, 0, 1, 1, 1);
+    const faceBox = new THREE.Mesh(G.box, MAT.black);
+    faceBox.position.set(0, 1.84, 0.41);
+    faceBox.scale.set(0.5, 0.46, 0.1);
+    faceBox.visible = false;
+    rig.add(faceBox);
+    const sh = new THREE.Mesh(G.shadow, MAT.shadow);
+    sh.position.y = 0.03;
+    root.add(sh);
+    return { root, rig, armL, armR, parts, facePatch, eyeL, eyeR, faceBox };
+  }
+  function setLook(m, tag) {
+    const set = tag ? MAT.tag : MAT.blue;
+    for (const p of m.parts) p.material = set[p.userData.kind];
+  }
+
+  // Руки игрока в кадре
+  const hands = new THREE.Group();
+  camera.add(hands);
+  const handParts = [], handGroups = [];
+  [-1, 1].forEach((side) => {
+    const g = new THREE.Group();
+    g.position.set(side * 0.38, -0.62, -0.35);
+    g.rotation.x = 2.0;
+    const arm = new THREE.Mesh(G.cyl, MAT.blue.fur);
+    arm.scale.set(0.11, 0.85, 0.11);
+    arm.userData.kind = 'fur';
+    const hand = new THREE.Mesh(G.sph, MAT.blue.fur);
+    hand.position.set(0, -0.85, 0);
+    hand.scale.set(0.16, 0.16, 0.16);
+    hand.userData.kind = 'fur';
+    g.add(arm, hand);
+    hands.add(g);
+    handParts.push(arm, hand);
+    handGroups.push({ g, side });
+  });
+  function setHands(tag) {
+    const set = tag ? MAT.tag : MAT.blue;
+    for (const p of handParts) p.material = set[p.userData.kind];
+  }
+
+  // ---------- Состояние ----------
+  const player = { isPlayer: true, x: 0, z: 0, h: 0, yaw: 0, pitch: 0, tag: false, spd: 0, bob: 0, infected: 0, y: 0, air: null, cool: 0 };
+  const bots = [], ents = [player];
+  for (let i = 0; i < N_BOTS; i++) {
+    const m = createMonkey();
+    scene.add(m.root);
+    Object.assign(m, { x: 0, z: 0, h: 0, spd: 0, phase: Math.random() * TAU, tag: false, wx: 0, wz: 0, wt: 0, idle: 0 });
+    bots.push(m);
+    ents.push(m);
+  }
+  let state = 'menu';
+  let timeLeft = ROUND, clock = 0;
+
+  function freeSpot(cx, cz, spread) {
+    for (let k = 0; k < 40; k++) {
+      const x = clamp(cx + rand(-spread, spread), -PLAY + 12, PLAY - 12);
+      const z = clamp(cz + rand(-spread, spread), -PLAY + 12, PLAY - 12);
+      let ok = true;
+      for (const c of colliders) if (Math.hypot(c.x - x, c.z - z) < c.r + 2.5) { ok = false; break; }
+      if (ok) return { x, z };
+    }
+    return { x: cx, z: cz };
+  }
+
+  function resetWorld(attract) {
+    noteUsed = false; noteGo = false; noteAt = rand(30, 80); noteMesh.visible = true; noteBeam.visible = true;
+    noteBot = bots.length > 5 ? bots[5] : null;
+    player.x = 0; player.z = 0; player.yaw = rand(0, TAU); player.pitch = 0;
+    player.tag = false; player.spd = 0; player.infected = 0; player.y = 0; player.air = null; player.cool = 0; jumpReq = false;
+    setHands(false);
+    bots.forEach((b, i) => {
+      let s;
+      if (attract && i < 8) s = freeSpot(195, 30, 45);
+      else {
+        do { s = freeSpot(0, 0, PLAY - 20); } while (Math.hypot(s.x, s.z) < 60);
+      }
+      b.x = s.x; b.z = s.z; b.h = rand(0, TAU); b.spd = 0; b.tag = false; b.idle = 0; b.wt = 0;
+      b.wx = b.x; b.wz = b.z;
+      setLook(b, false);
+    });
+    const t = bots[0];
+    if (!attract) {
+      const a = rand(0, TAU);
+      const s = freeSpot(Math.sin(a) * 140, Math.cos(a) * 140, 20);
+      t.x = s.x; t.z = s.z;
+    }
+    t.tag = true;
+    setLook(t, true);
+  }
+
+  // ---------- Миры: тоннель и шахта ----------
+  let world = 'field';
+  const FIELD_PLAY = PLAY;
+  const fieldFog = scene.fog;
+  const lamp = new THREE.PointLight(0xffd9a6, 1.4, 34, 1);
+  lamp.position.set(0, 0.2, 0.3);
+  lamp.visible = false;
+  camera.add(lamp);
+  const amb = new THREE.AmbientLight(0x2a2a33, 0.7);
+  amb.visible = false;
+  scene.add(amb);
+  const dark = { group: null, bells: [], notes: [], t: 0, ping: 0 };
+
+  const pillarGeo = new THREE.CylinderGeometry(1, 1.15, 7, 7);
+  const rockMat = new THREE.MeshLambertMaterial({ color: 0x4a443c, flatShading: true });
+  function buildCave(half, lines, singles) {
+    const g = new THREE.Group(), cols = [];
+    const size = half * 2 + 40;
+    const fl = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshLambertMaterial({ color: 0x2e2923 }));
+    fl.rotation.x = -Math.PI / 2;
+    g.add(fl);
+    const ce = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshLambertMaterial({ color: 0x1f1c19 }));
+    ce.rotation.x = Math.PI / 2; ce.position.y = 7;
+    g.add(ce);
+    [[0, 1], [0, -1], [1, 0], [-1, 0]].forEach((d) => {
+      const w = new THREE.Mesh(new THREE.BoxGeometry(d[0] ? 6 : size, 8, d[1] ? 6 : size), rockMat);
+      w.position.set(d[0] * (half + 3), 4, d[1] * (half + 3));
+      g.add(w);
+    });
+    const put = (x, z, r) => {
+      if (Math.hypot(x, z) < 9 || Math.abs(x) > half - 4 || Math.abs(z) > half - 4) return;
+      const m = new THREE.Mesh(pillarGeo, rockMat);
+      m.position.set(x, 3.5, z); m.scale.set(r, 1, r); m.rotation.y = Math.random() * 6;
+      g.add(m);
+      cols.push({ x, z, r });
+    };
+    for (let i = 0; i < lines; i++) {
+      let x = rand(-half + 8, half - 8), z = rand(-half + 8, half - 8);
+      const horiz = Math.random() < 0.5, n = 5 + ((Math.random() * 5) | 0), r = rand(1.1, 1.5);
+      for (let k = 0; k < n; k++) { put(x, z, r); if (horiz) x += r * 1.8; else z += r * 1.8; }
+    }
+    for (let i = 0; i < singles; i++) put(rand(-half, half), rand(-half, half), rand(1.2, 2.8));
+    return { g, cols };
+  }
+  function spotAway(minD, avoid) {
+    for (let k = 0; k < 60; k++) {
+      const s = freeSpot(0, 0, PLAY - 8);
+      if (Math.hypot(s.x - player.x, s.z - player.z) < minD) continue;
+      if (avoid && avoid.some((a) => Math.hypot(a.x - s.x, a.z - s.z) < 18)) continue;
+      return s;
+    }
+    return freeSpot(0, 0, PLAY - 8);
+  }
+
+  const bellGeo = new THREE.CylinderGeometry(0.22, 0.55, 0.75, 12);
+  const bellMat = new THREE.MeshLambertMaterial({ color: 0xd9a823, emissive: 0x7a5410 });
+  function makeBell() {
+    const b = new THREE.Group();
+    b.add(new THREE.Mesh(bellGeo, bellMat));
+    const cl = new THREE.Mesh(G.sph, bellMat);
+    cl.scale.set(0.12, 0.12, 0.12); cl.position.y = -0.45;
+    const top = new THREE.Mesh(G.sph, bellMat);
+    top.scale.set(0.1, 0.1, 0.1); top.position.y = 0.42;
+    b.add(cl, top);
+    return b;
+  }
+  const noteMat2 = new THREE.MeshBasicMaterial({ map: noteTex });
+  const noteGeo2 = new THREE.PlaneGeometry(0.55, 0.73);
+
+  function createHorse() {
+    const root = new THREE.Group(), rig = new THREE.Group();
+    root.add(rig);
+    const blk = new THREE.MeshLambertMaterial({ color: 0x0a0a0a, emissive: 0x0a0a0c });
+    const wht = new THREE.MeshLambertMaterial({ color: 0xf6f5f0, emissive: 0x77776f });
+    const dot = new THREE.MeshBasicMaterial({ color: 0x000000 });
+    const mk = (geo, mat, x, y, z, sx, sy, sz, par) => {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(x, y, z); m.scale.set(sx, sy, sz);
+      (par || rig).add(m);
+      return m;
+    };
+    mk(G.sph, blk, 0, 1.6, 0, 0.55, 0.65, 1.3);
+    mk(G.sph, blk, 0, 2.3, 1.05, 0.26, 0.75, 0.3).rotation.x = 0.55;
+    const head = new THREE.Group();
+    head.position.set(0, 2.85, 1.45); head.rotation.x = 0.7;
+    rig.add(head);
+    mk(G.sph, blk, 0, 0, 0, 0.24, 0.26, 0.62, head);
+    mk(G.sph, wht, 0, -0.03, 0.14, 0.235, 0.255, 0.5, head);
+    mk(G.sph, dot, -0.19, 0.07, 0.1, 0.06, 0.09, 0.07, head);
+    mk(G.sph, dot, 0.19, 0.07, 0.1, 0.06, 0.09, 0.07, head);
+    mk(G.sph, blk, -0.12, 0.3, -0.2, 0.06, 0.16, 0.06, head);
+    mk(G.sph, blk, 0.12, 0.3, -0.2, 0.06, 0.16, 0.06, head);
+    mk(G.sph, blk, 0, 1.95, -1.4, 0.12, 0.55, 0.14).rotation.x = -0.4;
+    const legs = [[-0.3, 0.75], [0.3, 0.75], [-0.3, -0.75], [0.3, -0.75]].map((p) => {
+      const l = new THREE.Group();
+      l.position.set(p[0], 1.35, p[1]);
+      rig.add(l);
+      mk(G.cyl, blk, 0, 0, 0, 0.1, 1.3, 0.1, l);
+      return l;
+    });
+    return { root, rig, legs };
+  }
+  const horse = createHorse();
+  scene.add(horse.root);
+  horse.root.visible = false;
+  Object.assign(horse, { x: 0, z: 0, h: 0, state: 'off', t: 0, stepT: 0, grace: 0, calm: 0, phase: 0 });
+  const whisperEl = $('whisper');
+  function showWhisper(on) { whisperEl.hidden = !on; }
+  function playerNoise() { return !!player.air || player.spd > 0.9; }
+
+  function chime(v) {
+    beep(1760, 1760, 0.6, 'sine', 0.06 * v);
+    beep(2637, 2637, 0.5, 'sine', 0.03 * v);
+  }
+  function thump(vol) {
+    if (!actx) return;
+    try {
+      const t = actx.currentTime;
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(110, t);
+      o.frequency.exponentialRampToValueAtTime(34, t + 0.22);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.9 * vol + 0.0002, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.26);
+      o.connect(g); g.connect(actx.destination);
+      o.start(t); o.stop(t + 0.3);
+      const o2 = actx.createOscillator(), g2 = actx.createGain();
+      o2.type = 'square';
+      o2.frequency.setValueAtTime(190, t);
+      o2.frequency.exponentialRampToValueAtTime(60, t + 0.06);
+      g2.gain.setValueAtTime(0.35 * vol + 0.0002, t);
+      g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.08);
+      o2.connect(g2); g2.connect(actx.destination);
+      o2.start(t); o2.stop(t + 0.1);
+    } catch (e) { /* звук необязателен */ }
+  }
+
+  function setFieldVisible(v) { for (const o of fieldObjs) o.visible = v; }
+  function leaveDark() {
+    if (dark.group) scene.remove(dark.group);
+    dark.group = null; dark.bells = []; dark.notes = [];
+  }
+  function enterField(restore) {
+    leaveDark();
+    world = 'field'; PLAY = FIELD_PLAY; colliders = fieldColliders;
+    setFieldVisible(true);
+    if (noteUsed) { noteMesh.visible = false; noteBeam.visible = false; }
+    scene.fog = fieldFog;
+    renderer.setClearColor(0xeed8bb);
+    lamp.visible = false; amb.visible = false;
+    horse.state = 'off'; horse.root.visible = false;
+    showWhisper(false);
+    player.air = null; player.y = 0; player.spd = 0;
+    if (restore && fieldSave) {
+      player.x = fieldSave.x; player.z = fieldSave.z; player.yaw = fieldSave.yaw;
+      bots.forEach((b, i) => {
+        const s = fieldSave.bots[i];
+        b.x = s.x; b.z = s.z; b.h = s.h; b.tag = s.tag; setLook(b, s.tag);
+        b.spd = 0; b.idle = 0; b.wt = 0; b.wx = b.x; b.wz = b.z;
+      });
+    }
+  }
+  function enterDark(kind) {
+    if (world === 'field') {
+      fieldSave = { x: player.x, z: player.z, yaw: player.yaw, bots: bots.map((b) => ({ x: b.x, z: b.z, h: b.h, tag: b.tag })) };
+    }
+    leaveDark();
+    world = kind;
+    setFieldVisible(false);
+    const half = kind === 'tunnel' ? 44 : 70;
+    PLAY = half - 2;
+    const cave = buildCave(half, kind === 'tunnel' ? 9 : 12, kind === 'tunnel' ? 16 : 40);
+    dark.group = cave.g; dark.t = 0; dark.ping = 0;
+    scene.add(cave.g);
+    colliders = cave.cols;
+    scene.fog = new THREE.Fog(0x000000, 2, kind === 'tunnel' ? 24 : 28);
+    renderer.setClearColor(0x000000);
+    lamp.visible = true; amb.visible = true;
+    player.x = 0; player.z = 0; player.yaw = rand(0, TAU); player.pitch = 0;
+    player.y = 0; player.air = null; player.spd = 0;
+    bots.forEach((b) => {
+      const s = spotAway(12);
+      b.x = s.x; b.z = s.z; b.h = rand(0, TAU); b.spd = 0; b.idle = 0; b.wt = 0; b.wx = b.x; b.wz = b.z;
+    });
+    const placed = [];
+    if (kind === 'tunnel') {
+      for (let i = 0; i < 3; i++) {
+        const s = spotAway(22, placed);
+        placed.push(s);
+        const m = makeBell();
+        m.position.set(s.x, 1.5, s.z);
+        cave.g.add(m);
+        dark.bells.push({ m, x: s.x, z: s.z });
+      }
+      horse.state = 'off';
+    } else {
+      for (let i = 0; i < 20; i++) {
+        const s = spotAway(8);
+        const m = new THREE.Mesh(noteGeo2, noteMat2);
+        m.rotation.x = -Math.PI / 2; m.rotation.z = rand(0, TAU);
+        m.position.set(s.x, 0.05, s.z);
+        cave.g.add(m);
+        dark.notes.push({ m, x: s.x, z: s.z });
+      }
+      horse.state = 'wait'; horse.t = 6; horse.root.visible = false;
+    }
+  }
+  function toMenu() {
+    state = 'menu';
+    for (const k in keys) keys[k] = false;
+    stickReset(); touches.clear(); mouseDown = false; jumpReq = false;
+    try { if (document.exitPointerLock) document.exitPointerLock(); } catch (_) { /* не критично */ }
+    enterField(false);
+    cleanupEvent();
+    resetWorld(true);
+    el.hud.hidden = true;
+    el.danger.style.opacity = 0;
+    $('end').hidden = true;
+    $('menu').hidden = false;
+    beep(60, 30, 0.8, 'sawtooth', 0.09);
+  }
+
+  function spawnHorse() {
+    const a = rand(0, TAU);
+    horse.x = clamp(player.x + Math.sin(a) * 55, -PLAY, PLAY);
+    horse.z = clamp(player.z + Math.cos(a) * 55, -PLAY, PLAY);
+    horse.h = Math.atan2(player.x - horse.x, player.z - horse.z);
+    horse.state = 'gallop'; horse.root.visible = true; horse.stepT = 0;
+  }
+  function updateHorse(dt) {
+    const H = horse;
+    if (H.state === 'off') return;
+    const dx = player.x - H.x, dz = player.z - H.z, d = Math.hypot(dx, dz);
+    const want = Math.atan2(dx, dz);
+    const turn = (to, rate) => { H.h += clamp(angDiff(H.h, to), -rate * dt, rate * dt); };
+    let v = 0;
+    if (H.state === 'wait') {
+      H.t -= dt;
+      if (H.t <= 0) spawnHorse();
+    } else if (H.state === 'gallop') {
+      turn(want, 6); v = 15;
+      if (d < 30) { H.state = 'stalk'; H.grace = 0.9; H.calm = 0; H.stepT = 0.5; showWhisper(true); }
+    } else if (H.state === 'stalk') {
+      turn(want, 5); v = d > 7 ? 1.7 : 0;
+      H.grace -= dt;
+      if (playerNoise()) {
+        H.calm = 0;
+        if (H.grace < 0) { H.state = 'charge'; showWhisper(false); }
+      } else {
+        H.calm += dt;
+        if (H.calm > 8) { H.state = 'leave'; H.t = 5; showWhisper(false); }
+      }
+    } else if (H.state === 'charge') {
+      turn(want, 14); v = 22;
+      if (d < 1.9) { toMenu(); return; }
+    } else if (H.state === 'leave') {
+      turn(want + Math.PI, 5); v = 14; H.t -= dt;
+      if (H.t <= 0) { H.state = 'wait'; H.t = rand(7, 14); H.root.visible = false; }
+    }
+    if (v > 0) {
+      H.x = clamp(H.x + Math.sin(H.h) * v * dt, -PLAY, PLAY);
+      H.z = clamp(H.z + Math.cos(H.h) * v * dt, -PLAY, PLAY);
+    }
+    H.phase += v * dt * 1.5;
+    H.root.position.set(H.x, 0, H.z);
+    H.root.rotation.y = H.h;
+    const k = Math.min(1, v / 8), sw = Math.sin(H.phase) * k * 0.9;
+    H.legs[0].rotation.x = sw; H.legs[1].rotation.x = -sw; H.legs[2].rotation.x = -sw; H.legs[3].rotation.x = sw;
+    H.rig.position.y = Math.abs(Math.sin(H.phase)) * 0.12 * k;
+    if (H.state === 'gallop' || H.state === 'charge' || H.state === 'leave') {
+      H.stepT -= dt;
+      if (H.stepT <= 0) { H.stepT = H.state === 'charge' ? 0.2 : 0.28; thump(clamp(1.3 - d / 90, 0.15, 1)); }
+    } else if (H.state === 'stalk' && v > 0) {
+      H.stepT -= dt;
+      if (H.stepT <= 0) { H.stepT = 0.85; thump(0.3); }
+    }
+  }
+
+  function noteLogic(dt) {
+    if (noteUsed || ev.phase !== 'none') return;
+    if (!noteGo && ROUND - timeLeft >= noteAt) noteGo = true;
+    if (noteGo) {
+      if (!noteBot || noteBot.tag) noteBot = bots.find((b) => !b.tag) || null;
+      const b = noteBot;
+      if (b) {
+        const dx = NOTE.x - b.x, dz = NOTE.z - b.z;
+        if (dx * dx + dz * dz > 0.25) {
+          b.h += clamp(angDiff(b.h, Math.atan2(dx, dz)), -9 * dt, 9 * dt);
+          b.x += Math.sin(b.h) * 6 * dt; b.z += Math.cos(b.h) * 6 * dt;
+          b.spd = 6; b.idle = 0.2;
+        }
+      }
+    }
+    for (const e of ents) {
+      const dx = e.x - NOTE.x, dz = e.z - NOTE.z;
+      if (dx * dx + dz * dz < 2.8) {
+        noteUsed = true; noteMesh.visible = false; noteBeam.visible = false;
+        flash();
+        beep(70, 30, 1.2, 'sawtooth', 0.09);
+        enterDark('tunnel');
+        return;
+      }
+    }
+  }
+  function darkLogic(dt) {
+    dark.t += dt;
+    if (world === 'tunnel') {
+      let nearest = 1e9;
+      for (let i = dark.bells.length - 1; i >= 0; i--) {
+        const b = dark.bells[i];
+        b.m.position.y = 1.5 + Math.sin(dark.t * 2 + i) * 0.12;
+        b.m.rotation.z = Math.sin(dark.t * 3 + i) * 0.18;
+        const d = Math.hypot(b.x - player.x, b.z - player.z);
+        nearest = Math.min(nearest, d);
+        if (d < 2.3 && player.y < 2) {
+          dark.group.remove(b.m); dark.bells.splice(i, 1);
+          chime(1);
+        }
+      }
+      dark.ping -= dt;
+      if (dark.ping <= 0 && nearest < 45) { dark.ping = 1.2 + nearest / 25; chime(clamp(1 - nearest / 45, 0.08, 1) * 0.6); }
+      if (dark.bells.length === 0) { flash(); enterDark('mine'); }
+    } else {
+      for (let i = dark.notes.length - 1; i >= 0; i--) {
+        const n = dark.notes[i];
+        if (Math.hypot(n.x - player.x, n.z - player.z) < 1.9 && player.y < 1.4) {
+          dark.group.remove(n.m); dark.notes.splice(i, 1);
+          beep(700, 380, 0.09, 'triangle', 0.05);
+        }
+      }
+      updateHorse(dt);
+      if (world === 'mine' && dark.notes.length === 0) { enterField(true); flash(); }
+    }
+  }
+
+  // ---------- Звук ----------
+  let actx = null;
+  function beep(f1, f2, dur, type, vol) {
+    if (!actx) return;
+    try {
+      const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime;
+      o.type = type || 'square';
+      o.frequency.setValueAtTime(f1, t);
+      o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+      g.gain.setValueAtTime(vol || 0.05, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(actx.destination);
+      o.start(t); o.stop(t + dur + 0.02);
+    } catch (e) { /* звук необязателен */ }
+  }
+
+  // ---------- HUD ----------
+  const el = { hud: $('hud'), timer: $('timer'), danger: $('danger'), flash: $('flash') };
+  function flash() {
+    el.flash.classList.remove('go');
+    void el.flash.offsetWidth;
+    el.flash.classList.add('go');
+  }
+  function fmt(s) {
+    s = Math.max(0, Math.ceil(s));
+    return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  }
+
+  // ---------- Ввод ----------
+  const keys = {};
+  let jumpReq = false;
+  const keyEls = Array.from(document.querySelectorAll('#keypad .key')).map((k) => ({ el: k, code: k.dataset.k }));
+  const KEYSET = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
+  window.addEventListener('keydown', (e) => {
+    if (KEYSET.indexOf(e.code) >= 0) { keys[e.code] = true; if (state === 'play') e.preventDefault(); }
+    else if (e.code === 'Space') {
+      keys.Space = true;
+      if (state === 'play') { e.preventDefault(); if (!e.repeat) jumpReq = true; }
+    }
+  });
+  window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+  window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+  window.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  const lookZone = $('lookZone'), stickBase = $('stickBase'), stickKnob = $('stickKnob');
+  stickBase.hidden = !hasTouch;
+  if (hasMouse) stickBase.classList.add('floaty');
+  $('keypad').hidden = !hasMouse;
+  const jumpBtn = $('jumpBtn');
+  jumpBtn.hidden = !hasTouch;
+  jumpBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); if (state === 'play') jumpReq = true; });
+  const stick = { id: null, cx: 0, cy: 0, x: 0, y: 0 };
+  const touches = new Map();
+  let mouseDown = false, mlx = 0, mly = 0;
+  const STICK_R = 44;
+
+  function applyLook(dx, dy, sens) {
+    player.yaw -= dx * sens;
+    player.pitch = clamp(player.pitch - dy * sens * 0.85, -1.25, 1.25);
+  }
+  function stickMove(e) {
+    let dx = e.clientX - stick.cx, dy = e.clientY - stick.cy;
+    const len = Math.hypot(dx, dy);
+    if (len > STICK_R) { dx = dx / len * STICK_R; dy = dy / len * STICK_R; }
+    stickKnob.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+    const nx = dx / STICK_R, ny = dy / STICK_R;
+    const mag = Math.hypot(nx, ny);
+    if (mag < 0.12) { stick.x = 0; stick.y = 0; } else { stick.x = nx; stick.y = ny; }
+  }
+  function stickReset() {
+    stick.id = null; stick.x = 0; stick.y = 0;
+    stickKnob.style.transform = '';
+    stickBase.classList.remove('on');
+    stickBase.style.left = ''; stickBase.style.top = ''; stickBase.style.bottom = '';
+  }
+
+  lookZone.addEventListener('pointerdown', (e) => {
+    if (state !== 'play') return;
+    try { lookZone.setPointerCapture(e.pointerId); } catch (_) { /* не критично */ }
+    if (e.pointerType === 'mouse') {
+      mouseDown = true; mlx = e.clientX; mly = e.clientY;
+      try {
+        const p = lookZone.requestPointerLock && lookZone.requestPointerLock();
+        if (p && p.catch) p.catch(() => {});
+      } catch (_) { /* курсор не захвачен, работает перетаскивание */ }
+      return;
+    }
+    const r = lookZone.getBoundingClientRect();
+    const fx = r.width < r.height ? 0.55 : 0.45;
+    const inStickArea = hasTouch && (e.clientX - r.left) < r.width * fx && (e.clientY - r.top) > r.height * 0.35;
+    if (inStickArea && stick.id === null) {
+      stick.id = e.pointerId;
+      stick.cx = e.clientX; stick.cy = e.clientY;
+      stickBase.style.left = (e.clientX - r.left - 60) + 'px';
+      stickBase.style.top = (e.clientY - r.top - 60) + 'px';
+      stickBase.style.bottom = 'auto';
+      stickBase.classList.add('on');
+      stickMove(e);
+      touches.set(e.pointerId, { role: 'stick' });
+    } else {
+      touches.set(e.pointerId, { role: 'look', x: e.clientX, y: e.clientY });
+    }
+  });
+  lookZone.addEventListener('pointermove', (e) => {
+    if (state !== 'play') return;
+    if (e.pointerType === 'mouse') {
+      if (document.pointerLockElement === lookZone) applyLook(e.movementX || 0, e.movementY || 0, 0.0022);
+      else if (mouseDown) { applyLook(e.clientX - mlx, e.clientY - mly, 0.004); mlx = e.clientX; mly = e.clientY; }
+      return;
+    }
+    const t = touches.get(e.pointerId);
+    if (!t) return;
+    if (t.role === 'stick') stickMove(e);
+    else { applyLook(e.clientX - t.x, e.clientY - t.y, 0.0055); t.x = e.clientX; t.y = e.clientY; }
+  });
+  function pointerEnd(e) {
+    if (e.pointerType === 'mouse') { mouseDown = false; return; }
+    const t = touches.get(e.pointerId);
+    if (t && t.role === 'stick') stickReset();
+    touches.delete(e.pointerId);
+  }
+  lookZone.addEventListener('pointerup', pointerEnd);
+  lookZone.addEventListener('pointercancel', pointerEnd);
+
+  // ---------- Коллизии ----------
+  function resolve(e, rad) {
+    for (let i = 0; i < colliders.length; i++) {
+      const c = colliders[i], lim = c.r + rad;
+      const dx = e.x - c.x;
+      if (dx > lim || dx < -lim) continue;
+      const dz = e.z - c.z;
+      if (dz > lim || dz < -lim) continue;
+      const d = Math.hypot(dx, dz);
+      if (d < lim && d > 0.0001) { e.x = c.x + dx / d * lim; e.z = c.z + dz / d * lim; }
+    }
+    e.x = clamp(e.x, -PLAY, PLAY);
+    e.z = clamp(e.z, -PLAY, PLAY);
+  }
+
+  // ---------- Игрок ----------
+  const JUMP_H = 1.7, JUMP_T = 0.8, DASH = 15;
+  function movePlayer(dt) {
+    if (keys.ArrowLeft) player.yaw += 2.2 * dt;
+    if (keys.ArrowRight) player.yaw -= 2.2 * dt;
+    if (keys.ArrowUp) player.pitch = clamp(player.pitch + 1.6 * dt, -1.25, 1.25);
+    if (keys.ArrowDown) player.pitch = clamp(player.pitch - 1.6 * dt, -1.25, 1.25);
+    const req = jumpReq;
+    jumpReq = false;
+    // В воздухе управлять нельзя: только прыжок и рывок, заданные при отрыве
+    if (player.air) {
+      const a = player.air;
+      a.t += dt;
+      const k = Math.min(1, a.t / JUMP_T);
+      player.y = 4 * JUMP_H * k * (1 - k);
+      if (a.dash) {
+        const sp = DASH * (1 - 0.4 * k);
+        player.x += a.dx * sp * dt;
+        player.z += a.dz * sp * dt;
+        resolve(player, 0.5);
+      }
+      player.spd = 0;
+      if (k >= 1) { player.air = null; player.y = 0; player.cool = 0.12; }
+      return;
+    }
+    if (player.cool > 0) player.cool -= dt;
+    let f = 0, r = 0;
+    if (keys.KeyW) f += 1;
+    if (keys.KeyS) f -= 1;
+    if (keys.KeyD) r += 1;
+    if (keys.KeyA) r -= 1;
+    const kl = Math.hypot(f, r);
+    if (kl > 1) { f /= kl; r /= kl; }
+    if (stick.id !== null) { f += -stick.y; r += stick.x; }
+    const len = Math.hypot(f, r);
+    if (len > 1) { f /= len; r /= len; }
+    const sy = Math.sin(player.yaw), cy = Math.cos(player.yaw);
+    const vx = -sy * f + cy * r, vz = -cy * f - sy * r;
+    if (req && player.cool <= 0) {
+      const n = Math.hypot(vx, vz);
+      player.air = n > 0.2 ? { t: 0, dash: true, dx: vx / n, dz: vz / n } : { t: 0, dash: false, dx: 0, dz: 0 };
+      beep(280, 620, 0.16, 'triangle', 0.05);
+      return;
+    }
+    player.x += vx * SPD.player * dt;
+    player.z += vz * SPD.player * dt;
+    resolve(player, 0.5);
+    const sp = Math.hypot(f, r) * SPD.player;
+    player.spd += (sp - player.spd) * Math.min(1, dt * 10);
+    player.bob += player.spd * dt * 1.15;
+  }
+
+  // ---------- Боты ----------
+  function pickWander(b) {
+    if (b.tag) {
+      const blues = bots.filter((o) => !o.tag);
+      let tx, tz, spread = 40;
+      if (blues.length) { const o = blues[(Math.random() * blues.length) | 0]; tx = o.x; tz = o.z; }
+      else { tx = player.x; tz = player.z; spread = 80; }
+      b.wx = clamp(tx + rand(-spread, spread), -PLAY + 8, PLAY - 8);
+      b.wz = clamp(tz + rand(-spread, spread), -PLAY + 8, PLAY - 8);
+    } else {
+      b.wx = clamp(b.x + rand(-90, 90), -PLAY + 8, PLAY - 8);
+      b.wz = clamp(b.z + rand(-90, 90), -PLAY + 8, PLAY - 8);
+    }
+  }
+  function wander(b, dt) {
+    if (b.idle > 0) { b.idle -= dt; return; }
+    b.wt -= dt;
+    if (b.wt <= 0 || Math.hypot(b.wx - b.x, b.wz - b.z) < 3) {
+      pickWander(b);
+      b.wt = rand(4, 10);
+      if (!b.tag && Math.random() < 0.3) b.idle = rand(1, 3);
+    }
+  }
+  function updateBot(b, dt, attract) {
+    let dx = 0, dz = 0, speed = 0;
+    if (b.tag) {
+      let tgt = null, bd = 1e9;
+      if (!attract) {
+        for (const e of ents) {
+          if (e === b || e.tag) continue;
+          const d = Math.hypot(e.x - b.x, e.z - b.z);
+          const range = inGrass(e.x, e.z) ? 15 : 62;
+          if (d < range && d < bd) { bd = d; tgt = e; }
+        }
+      }
+      if (tgt) { dx = tgt.x - b.x; dz = tgt.z - b.z; speed = SPD.tag; }
+      else { wander(b, dt); dx = b.wx - b.x; dz = b.wz - b.z; speed = b.idle > 0 ? 0 : SPD.tagWander; }
+    } else {
+      let fx = 0, fz = 0, near = false;
+      if (!attract) {
+        for (const e of ents) {
+          if (!e.tag) continue;
+          const ex = b.x - e.x, ez = b.z - e.z, d = Math.hypot(ex, ez);
+          if (d < 34) {
+            const w = Math.pow(1 - d / 34, 2) * 3 + 0.1;
+            fx += ex / (d + 0.01) * w; fz += ez / (d + 0.01) * w;
+            near = true;
+          }
+        }
+      }
+      if (near) {
+        if (Math.abs(b.x) > PLAY - 30) fx += -Math.sign(b.x) * 0.9;
+        if (Math.abs(b.z) > PLAY - 30) fz += -Math.sign(b.z) * 0.9;
+        dx = fx; dz = fz; speed = SPD.flee;
+      } else {
+        wander(b, dt);
+        dx = b.wx - b.x; dz = b.wz - b.z; speed = b.idle > 0 ? 0 : SPD.walk;
+      }
+    }
+    let v = 0;
+    if (speed > 0 && (dx !== 0 || dz !== 0)) {
+      const want = Math.atan2(dx, dz), diff = angDiff(b.h, want), maxT = 9 * dt;
+      b.h += clamp(diff, -maxT, maxT);
+      v = speed * Math.max(0.25, Math.cos(diff));
+      b.x += Math.sin(b.h) * v * dt;
+      b.z += Math.cos(b.h) * v * dt;
+    }
+    b.spd += (v - b.spd) * Math.min(1, dt * 8);
+    resolve(b, 0.6);
+  }
+
+  function infect(t, by) {
+    if (t.tag) return;
+    t.tag = true;
+    if (t.isPlayer) {
+      setHands(true);
+      flash();
+      beep(420, 70, 0.5, 'sawtooth', 0.07);
+    } else {
+      setLook(t, true);
+      if (by && by.isPlayer) { by.infected++; beep(520, 880, 0.12, 'square', 0.04); }
+    }
+  }
+
+  // ---------- Игровой цикл ----------
+  function countBlue() {
+    let n = 0;
+    for (const e of ents) if (!e.tag) n++;
+    return n;
+  }
+  function finish(kind) {
+    state = 'end';
+    for (const k in keys) keys[k] = false;
+    stickReset(); touches.clear(); mouseDown = false; jumpReq = false;
+    try { if (document.exitPointerLock) document.exitPointerLock(); } catch (_) { /* не критично */ }
+    cleanupEvent();
+    el.hud.hidden = true;
+    el.danger.style.opacity = 0;
+    const used = ROUND - Math.max(0, timeLeft);
+    let eyebrow, title, text;
+    if (kind === 'all') {
+      eyebrow = t('endAllEy');
+      title = t('endAllT');
+      text = player.infected > 0 ? t('endAllA', { n: player.infected, t: fmt(used) }) : t('endAllB', { t: fmt(used) });
+    } else if (!player.tag) {
+      eyebrow = t('winEy');
+      title = t('winT');
+      text = t('winX', { n: countBlue() });
+    } else {
+      eyebrow = t('loseEy');
+      title = t('loseT');
+      text = t('loseX', { n: player.infected, n2: countBlue() });
+    }
+    $('endEyebrow').textContent = eyebrow;
+    $('endTitle').textContent = title;
+    $('endText').textContent = text;
+    $('end').hidden = false;
+    if (kind !== 'all' && !player.tag) beep(520, 1040, 0.35, 'triangle', 0.06);
+  }
+
+  // ---------- Событие: тишина ----------
+  const ev = { phase: 'none', t: 0, at: 60, done: false, snap: [] };
+  const viewEl = $('view');
+  function scheduleEvent() { ev.phase = 'none'; ev.t = 0; ev.done = false; ev.at = rand(25, 120); ev.snap = []; }
+  function setFaces(m, blank) {
+    m.facePatch.visible = !blank; m.eyeL.visible = !blank; m.eyeR.visible = !blank;
+    m.faceBox.visible = blank;
+  }
+  function cleanupEvent() {
+    viewEl.classList.remove('gray');
+    for (const b of bots) setFaces(b, false);
+    ev.phase = 'none';
+  }
+  function startEvent() {
+    ev.phase = 'watch'; ev.t = 0;
+    ev.snap = bots.map((b) => ({ x: b.x, z: b.z, h: b.h }));
+    for (const b of bots) { b.spd = 0; setFaces(b, true); }
+    viewEl.classList.add('gray');
+    beep(55, 35, 2, 'sawtooth', 0.09);
+  }
+  function endEvent() {
+    bots.forEach((b, i) => {
+      const s = ev.snap[i];
+      b.x = s.x; b.z = s.z; b.h = s.h; b.spd = 0; b.idle = 0; b.wt = 0; b.wx = b.x; b.wz = b.z;
+    });
+    cleanupEvent();
+    ev.done = true;
+    infect(player, null);
+  }
+  function eventBots(dt) {
+    ev.t += dt;
+    if (ev.phase === 'watch' && ev.t >= 10) { ev.phase = 'chase'; beep(90, 260, 0.9, 'sawtooth', 0.08); }
+    const chase = ev.phase === 'chase';
+    let caught = false;
+    for (const b of bots) {
+      const dx = player.x - b.x, dz = player.z - b.z;
+      const diff = angDiff(b.h, Math.atan2(dx, dz)), maxT = (chase ? 12 : 16) * dt;
+      b.h += clamp(diff, -maxT, maxT);
+      let v = 0;
+      if (chase) {
+        v = SPD.rush;
+        b.x = clamp(b.x + Math.sin(b.h) * v * dt, -PLAY, PLAY);
+        b.z = clamp(b.z + Math.cos(b.h) * v * dt, -PLAY, PLAY);
+        if (dx * dx + dz * dz < 3.6 && player.y < 0.9) caught = true;
+      }
+      b.spd += (v - b.spd) * Math.min(1, dt * 8);
+    }
+    if (caught && state === 'play') endEvent();
+  }
+
+  function update(dt) {
+    clock += dt;
+    const play = state === 'play';
+    noteBeam.material.opacity = 0.16 + 0.1 * Math.sin(clock * 2);
+    const field = world === 'field';
+    if (play) {
+      if (field && ev.phase === 'none') timeLeft -= dt;
+      movePlayer(dt);
+      if (field && ev.phase === 'none' && !ev.done && ROUND - timeLeft >= ev.at) {
+        if (player.tag) ev.done = true; else startEvent();
+      }
+    }
+    if (play && field) noteLogic(dt);
+    if (play && !field) darkLogic(dt);
+    if (ev.phase === 'none') { for (const b of bots) updateBot(b, dt, !play || !field); }
+    else eventBots(dt);
+
+    for (let i = 0; i < ents.length; i++) {
+      for (let j = i + 1; j < ents.length; j++) {
+        const a = ents[i], b = ents[j];
+        const dx = b.x - a.x, dz = b.z - a.z;
+        if (dx > 1.3 || dx < -1.3 || dz > 1.3 || dz < -1.3) continue;
+        const d = Math.hypot(dx, dz);
+        if (d < 1.3 && d > 0.0001) {
+          const push = (1.3 - d) / 2;
+          if (!a.isPlayer) { a.x -= dx / d * push; a.z -= dz / d * push; }
+          if (!b.isPlayer) { b.x += dx / d * push; b.z += dz / d * push; }
+        }
+      }
+    }
+
+    if (play && world === 'field' && ev.phase === 'none') {
+      for (let i = 0; i < ents.length; i++) {
+        const a = ents[i];
+        if (!a.tag) continue;
+        for (let j = 0; j < ents.length; j++) {
+          const b = ents[j];
+          if (b.tag) continue;
+          const dx = b.x - a.x, dz = b.z - a.z;
+          if (dx * dx + dz * dz < 3.6 && Math.abs((a.y || 0) - (b.y || 0)) < 0.9) infect(b, a);
+        }
+      }
+      if (countBlue() === 0) finish('all');
+      else if (timeLeft <= 0) finish('time');
+    }
+
+    // Камера
+    if (state === 'play') {
+      const bobY = Math.sin(player.bob * 2) * 0.05 * Math.min(1, player.spd / 6);
+      camera.position.set(player.x, 1.5 + player.y + bobY, player.z);
+      camera.rotation.set(player.pitch, player.yaw, 0);
+      hands.visible = true;
+      for (const hg of handGroups) hg.g.rotation.x = 2.0 + Math.sin(player.bob + (hg.side > 0 ? Math.PI : 0)) * 0.12 * Math.min(1, player.spd / 6);
+    } else {
+      hands.visible = false;
+      camera.position.set(190, 3.2, 30);
+      camera.rotation.set(-0.04, -Math.PI / 2 + Math.sin(clock * 0.15) * 0.6, 0);
+    }
+    sky.position.copy(camera.position);
+
+    // Модели ботов
+    for (const b of bots) {
+      const dcx = b.x - camera.position.x, dcz = b.z - camera.position.z;
+      const vis = dcx * dcx + dcz * dcz < 300 * 300;
+      b.root.visible = vis;
+      if (!vis) continue;
+      b.phase += b.spd * dt * 1.1;
+      const amp = Math.min(1, b.spd / 5) * 0.9, sw = Math.sin(b.phase) * amp;
+      if (ev.phase === 'chase') { b.armL.rotation.x = -1.5; b.armR.rotation.x = -1.5; }
+      else { b.armL.rotation.x = -sw * 0.8; b.armR.rotation.x = sw * 0.8; }
+      b.rig.position.y = -0.42 + Math.abs(Math.sin(b.phase)) * 0.09 * amp;
+      b.root.position.set(b.x, 0, b.z);
+      b.root.rotation.y = b.h;
+    }
+
+    // HUD
+    if (play) {
+      el.timer.textContent = fmt(timeLeft);
+      for (const k of keyEls) k.el.classList.toggle('down', !!keys[k.code]);
+      let nd = 1e9;
+      if (world === 'field' && ev.phase === 'none' && !player.tag) {
+        for (const e of bots) {
+          if (!e.tag) continue;
+          const d = Math.hypot(e.x - player.x, e.z - player.z);
+          if (d < nd) nd = d;
+        }
+      }
+      el.danger.style.opacity = nd < 24 ? String(clamp(1 - nd / 24, 0, 1) * 0.7) : '0';
+    }
+  }
+
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+    last = now;
+    update(dt);
+    renderer.render(scene, camera);
+    requestAnimationFrame(frame);
+  }
+
+  // ---------- Старт ----------
+  function startGame() {
+    try {
+      if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+      if (actx.state === 'suspended') actx.resume();
+    } catch (_) { actx = null; }
+    if (world !== 'field') enterField(false);
+    resetWorld(false);
+    timeLeft = ROUND;
+    state = 'play';
+    $('menu').hidden = true;
+    $('end').hidden = true;
+    el.hud.hidden = false;
+    cleanupEvent();
+    scheduleEvent();
+    el.timer.textContent = fmt(ROUND);
+  }
+  $('playBtn').addEventListener('click', startGame);
+  $('againBtn').addEventListener('click', startGame);
+
+  resetWorld(true);
+  requestAnimationFrame(frame);
+})();
+</script>
+
+</body></html>
